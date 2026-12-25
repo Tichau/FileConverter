@@ -2,6 +2,7 @@
 
 namespace FileConverterExtension
 {
+    using System;
     using System.Collections.Generic;
     using System.Diagnostics;
     using System.Drawing;
@@ -71,8 +72,30 @@ namespace FileConverterExtension
             }
         }
 
+        /// <summary>
+        /// On Arm64 PCs, Windows also loads this extension in an x64 dllhost.exe. Skip that one when .NET can load the native one.
+        /// </summary>
+        private static bool IsDuplicateOnArm64()
+        {
+            if (Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE") != "AMD64")
+            {
+                return false;
+            }
+
+            string nativeRuntime = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Microsoft.NET\FrameworkArm64\v4.0.30319\clr.dll");
+            using (Process process = Process.GetCurrentProcess())
+            {
+                return process.ProcessName.Equals("dllhost", StringComparison.OrdinalIgnoreCase) && File.Exists(nativeRuntime);
+            }
+        }
+
         protected override bool CanShowMenu()
         {
+            if (IsDuplicateOnArm64())
+            {
+                return false;
+            }
+
             this.RefreshExtensionCacheFromSelectedItems();
 
             PresetReference[] presets = this.PresetReferences;

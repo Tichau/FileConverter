@@ -121,6 +121,9 @@
             <Component Guid="{24efefd7-f7ef-4f4c-95d8-e6d136581a86}">
               <File Id="Magick.Native.dll" Source="$(var.FileConverter.TargetDir)Magick.Native-Q16-x64.dll" KeyPath="yes" Checksum="yes" />
             </Component>
+            <Component Guid="{c2ce3dd8-b7fa-4095-9128-a09a2296e3d3}">
+              <File Id="Magick.Native.arm64.dll" Source="$(var.FileConverter.TargetDir)Magick.Native-Q16-arm64.dll" KeyPath="yes" Checksum="yes" />
+            </Component>
             <Component Guid="{b3326fc3-a314-41fd-a199-ba8e07c80370}">
               <File Id="Magick.NET.Core.dll" Source="$(var.FileConverter.TargetDir)Magick.NET.Core.dll" KeyPath="yes" Checksum="yes" />
             </Component>
