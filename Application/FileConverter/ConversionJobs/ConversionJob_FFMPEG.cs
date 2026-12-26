@@ -493,6 +493,11 @@ namespace FileConverter.ConversionJobs
 
         private void ParseFFMPEGOutput(string input)
         {
+            if (Regex.IsMatch(input, @"^ {4,}[\w.-]+ +: "))
+            {
+                return;
+            }
+
             Match match = this.durationRegex.Match(input);
             if (match.Success && match.Groups.Count >= 6)
             {
