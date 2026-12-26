@@ -97,11 +97,9 @@ namespace FileConverter.ConversionJobs
 
             Debug.Log("Convert PowerPoint document to pdf.");
 
-            // Use SaveAs with the native PDF file type instead of ExportAsFixedFormat.
-            // On recent Microsoft 365 builds the late-bound ExportAsFixedFormat call
-            // throws DISP_E_TYPEMISMATCH (0x80020005), which broke pptx -> pdf in v2.2.
-            // SaveAs(path, ppSaveAsPDF) is the supported, robust automation path.
-            this.document.SaveAs(this.intermediateFilePath, PowerPoint.Enums.PpSaveAsFileType.ppSaveAsPDF, NetOffice.OfficeApi.Enums.MsoTriState.msoFalse);
+            // Use SaveAs with the native PDF format instead of ExportAsFixedFormat,
+            // which can throw DISP_E_TYPEMISMATCH (0x80020005) on recent PowerPoint builds.
+            this.document.SaveAs(this.intermediateFilePath, PowerPoint.Enums.PpSaveAsFileType.ppSaveAsPDF);
 
             Debug.Log($"Close PowerPoint document '{this.InputFilePath}'.");
             this.document.Close();
