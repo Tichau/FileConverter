@@ -2,6 +2,9 @@
 
 namespace FileConverter
 {
+    using System.Xml;
+    using System.Xml.Serialization;
+
     public class XmlHelpers
     {
         public static void LoadFromFile<T>(string root, string path, out T deserializedObject)
@@ -14,6 +17,23 @@ namespace FileConverter
             }
         }
         
+        public static void LoadFromResource<T>(string root, string resourceName, out T deserializedObject)
+        {
+            // Not in the extension: its previous dll can still be there at the end of an upgrade, when the explorer uses it.
+            XmlSerializer serializer = new XmlSerializer(typeof(T), new XmlRootAttribute(root));
+            XmlReaderSettings xmlReaderSettings = new XmlReaderSettings { IgnoreWhitespace = true, IgnoreComments = true };
+            using (System.IO.Stream stream = typeof(XmlHelpers).Assembly.GetManifestResourceStream(resourceName))
+            using (XmlReader xmlReader = XmlReader.Create(stream, xmlReaderSettings))
+            {
+                deserializedObject = (T)serializer.Deserialize(xmlReader);
+            }
+
+            if (deserializedObject is IXmlSerializable xmlSerializableObject)
+            {
+                xmlSerializableObject.OnDeserializationComplete();
+            }
+        }
+
         public static void SaveToFile<T>(string root, string path, T objectToSerialize)
         {
             try

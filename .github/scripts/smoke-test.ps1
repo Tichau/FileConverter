@@ -23,6 +23,9 @@ Set-UserSettings 1 @(
     Preset 'VideoToMp4' 'Mp4' 'mov' 'None' @{}
     Preset 'LowQuality' 'Mp4' 'mkv' 'None' @{ VideoQuality = '20' }
     Preset 'Quarter' 'Webp' 'jpg' 'None' @{ ImageScale = '0.25'; ImageQuality = '80' }
+    Preset 'Dpi' 'Jpg' 'pdf' 'None' @{ DocumentDpi = '300' }
+    Preset 'DpiTooHigh' 'Jpg' 'pdf' 'None' @{ DocumentDpi = '3000' }
+    Preset 'DpiScale' 'Jpg' 'pdf' 'None' @{ DocumentDpi = '300'; ImageScale = '0.5' }
     Preset 'Archive' 'Gif' 'mp4' 'MoveInArchiveFolder' @{}
     foreach ($type in $formats.Keys) { Preset "To$type" $type $formats[$type].Split('.')[1] 'None' @{} }
 )
@@ -147,6 +150,12 @@ $videos = @(
     @{ Process = Convert-File 'VideoToMp4' 'source.mov'; Output = 'source.mp4'; Frames = 330; Copied = $true }
 )
 $photo = Convert-File 'Quarter' 'photo.jpg'
+Copy-Item "$dir\document.pdf" "$dir\dpi.pdf"
+Copy-Item "$dir\document.pdf" "$dir\dpi-scale.pdf"
+Copy-Item "$dir\document.pdf" "$dir\dpi-high.pdf"
+$dpiTooHigh = Convert-File 'DpiTooHigh' 'dpi-high.pdf'
+$dpi = Convert-File 'Dpi' 'dpi.pdf'
+$dpiScale = Convert-File 'DpiScale' 'dpi-scale.pdf'
 $manyPages = Convert-File 'ToPng' 'pages é.pdf'
 $jobs = foreach ($type in $formats.Keys) { @{ Type = $type; Process = Convert-File "To$type" $formats[$type] } }
 
@@ -164,7 +173,7 @@ foreach ($job in $jobs) {
     if (-not $job.Process.WaitForExit(30000)) { $errors += "Conversion to $($job.Type) failed." }
     elseif ($job.Process.ExitCode -ne 0) { $errors += "Conversion to $($job.Type) crashed." }
 }
-foreach ($process in $encoded, $truncated, $photo + $videos.Process) { if (-not $process.WaitForExit(60000)) { $errors += "This conversion failed: $($process.StartInfo.Arguments)" } }
+foreach ($process in $encoded, $truncated, $photo, $dpi, $dpiScale, $dpiTooHigh + $videos.Process) { if (-not $process.WaitForExit(60000)) { $errors += "This conversion failed: $($process.StartInfo.Arguments)" } }
 Show-Step 'small conversions'
 if (-not $manyPages.WaitForExit(60000)) { $errors += 'Conversion of a document with many pages failed.' }
 if (-not $archive.WaitForExit(10000)) { $errors += 'Conversion to gif with archive failed or is stuck.' }
@@ -191,7 +200,7 @@ if ($locked.HasExited) { $errors += 'The application crashed with a locked file.
 if ($damaged.HasExited) { $errors += 'The application crashed with a damaged document.' }
 if ($fail.HasExited) { $errors += 'The conversion that should fail did not.' }
 Show-Step 'queue'
-$long, $wav, $fail, $archive, $damaged, $same, $readonly, $locked, $closed, $manyPages, $encoded, $truncated, $photo, $stuck + $videos.Process + $jobs.Process | Where-Object { -not $_.HasExited } |
+$long, $wav, $fail, $archive, $damaged, $same, $readonly, $locked, $closed, $manyPages, $encoded, $truncated, $photo, $dpi, $dpiScale, $dpiTooHigh, $stuck + $videos.Process + $jobs.Process | Where-Object { -not $_.HasExited } |
     Stop-Process -Force -PassThru | ForEach-Object { $_.WaitForExit() } # Their logs can only be read once they are closed.
 Get-Process ffmpeg -ErrorAction SilentlyContinue | Stop-Process -Force
 $lock.Close()
@@ -247,6 +256,12 @@ foreach ($video in $videos) {
 $photoInfo = & "$bin\ffmpeg.exe" -i "$dir\photo.webp" -f null - 2>&1 | Out-String
 if ($photoInfo -notmatch '251x175') { $errors += 'The scaled photo has not the expected size (251x175).' }
 
+# The pages are 200 points wide: 833 pixels at 300 DPI, and half of it with a scale of 50%. The maximum is 600 DPI.
+foreach ($expected in @{ File = 'dpi (2).jpg'; Size = '833x833' }, @{ File = 'dpi-high (2).jpg'; Size = '166[67]x166[67]' }, @{ File = 'dpi-scale (2).jpg'; Size = '41[67]x41[67]' }) {
+    $info = & "$bin\ffmpeg.exe" -hide_banner -i "$dir\$($expected.File)" -f null - 2>&1 | Out-String
+    if ($info -notmatch ", $($expected.Size)\b") { $errors += "$($expected.File) has not the expected size ($($expected.Size)): $info" }
+}
+
 $widths = foreach ($page in 1..22) {
     $image = if ($page -eq 1) { "$dir\pages é.png" } else { "$dir\pages é ($page).png" }
     if (Test-Path $image) { $header = [IO.File]::ReadAllBytes($image); $header[18] * 256 + $header[19] } else { 0 }
@@ -260,6 +275,8 @@ $kept = (Get-ChildItem $dir -Filter 'keep*').Name -join ', '
 if ($kept -ne 'keep.mp4') { $errors += "After a failure, expected only keep.mp4 but found: $kept." }
 
 Show-Step 'checks'
+try { & "$PSScriptRoot/settings-test.ps1" $exe } catch { $errors += "The test of the settings failed: $_" }
+Show-Step 'settings'
 Get-ChildItem $dir -File | Format-Table Name, Length
 if ($errors) {
     "Exit codes: long $($long.ExitCode), wav $($wav.ExitCode), fail $($fail.ExitCode)"

@@ -1301,6 +1301,24 @@ namespace FileConverter.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to PDF DPI :.
+        /// </summary>
+        public static string DocumentDpi {
+            get {
+                return ResourceManager.GetString("DocumentDpi", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Resolution of the pages of the PDF and Office documents. A higher value gives sharper but bigger images. The other files are not affected..
+        /// </summary>
+        public static string DocumentDpiTooltip {
+            get {
+                return ResourceManager.GetString("DocumentDpiTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Scale :.
         /// </summary>
         public static string Scale {

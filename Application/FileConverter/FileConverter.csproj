@@ -108,6 +108,7 @@
     <Compile Include="Controls\ConversionJobControl.xaml.cs">
       <DependentUpon>ConversionJobControl.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Controls\DocumentDpiTextBox.cs" />
     <Compile Include="Controls\Icon.cs" />
     <Compile Include="Controls\IconButton.cs" />
     <Compile Include="Controls\EncodingQualitySliderControl.xaml.cs">
@@ -288,6 +289,9 @@
       <DependentUpon>Settings.settings</DependentUpon>
       <DesignTimeSharedInput>True</DesignTimeSharedInput>
     </Compile>
+    <EmbeddedResource Include="Settings.previous.xml">
+      <LogicalName>Settings.previous.xml</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Properties\FileConverter.ur.resx" />
     <EmbeddedResource Include="Properties\Resources.ar-EG.resx" />
     <EmbeddedResource Include="Properties\Resources.cs-CZ.resx" />

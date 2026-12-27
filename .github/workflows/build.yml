@@ -101,6 +101,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: ./.github/scripts/smoke-test.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: settings-screenshots
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: ignore
+          overwrite: true
 
   upgrade:
     name: Upgrade the version 2.2

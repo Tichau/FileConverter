@@ -39,6 +39,59 @@ namespace FileConverter
             }
         }
         
+        /// <summary>
+        /// The default presets modified by the user become normal presets, otherwise they would be replaced by the next upgrade.
+        /// </summary>
+        public void DetectModifiedPresets(Settings defaultSettings)
+        {
+            // The default presets of the versions before 2.2 are not modified ones: they have to be replaced by the new ones. Ignore them in the
+            // settings of the other versions, where the same content comes from the user. Avif is only supported since the version 2.2.
+            bool comesFromOldVersion = !this.ModifiedPresetsDetected &&
+                                       !this.conversionPresets.Any(preset => preset.OutputType == OutputType.Avif || preset.InputTypes.Contains("avif"));
+            XmlHelpers.LoadFromResource<Settings>("Settings", "Settings.previous.xml", out Settings previousSettings);
+
+            this.Clean();
+            defaultSettings.Clean();
+            previousSettings.Clean();
+            foreach (ConversionPreset preset in this.conversionPresets)
+            {
+                if (preset.IsDefaultSettings && !defaultSettings.conversionPresets.Any(preset.HasSameContent) &&
+                    !(comesFromOldVersion && previousSettings.conversionPresets.Any(preset.HasSameContent)))
+                {
+                    preset.IsDefaultSettings = false;
+                }
+            }
+
+            this.ModifiedPresetsDetected = true;
+        }
+
+        /// <summary>
+        /// Same for the presets modified since the last save. The default presets of the saved file can be older than the current ones, when the
+        /// application has been upgraded from another Windows account.
+        /// </summary>
+        public void DetectModifiedPresetsSinceLastSave(Settings savedSettings, Settings defaultSettings)
+        {
+            if (!savedSettings.ModifiedPresetsDetected)
+            {
+                savedSettings.DetectModifiedPresets(defaultSettings);
+            }
+
+            this.Clean();
+            defaultSettings.Clean();
+            savedSettings.Clean();
+            foreach (ConversionPreset preset in this.conversionPresets)
+            {
+                if (preset.IsDefaultSettings &&
+                    !defaultSettings.conversionPresets.Any(preset.HasSameContent) &&
+                    !savedSettings.conversionPresets.Any(saved => saved.IsDefaultSettings && preset.HasSameContent(saved)))
+                {
+                    preset.IsDefaultSettings = false;
+                }
+            }
+
+            this.ModifiedPresetsDetected = true;
+        }
+
         public Settings Merge(Settings settings)
         {
             if (settings == null || settings.conversionPresets == null)
@@ -66,6 +119,14 @@ namespace FileConverter
             get;
             set;
         } = Version;
+
+        // False when the settings come from a version that didn't clear IsDefaultSettings on the presets modified by the user.
+        [XmlAttribute]
+        public bool ModifiedPresetsDetected
+        {
+            get;
+            set;
+        }
 
         [XmlIgnore]
         public CultureInfo ApplicationLanguage

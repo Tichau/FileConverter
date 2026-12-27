@@ -15,7 +15,10 @@ namespace FileConverter.ConversionJobs
     public class ConversionJob_ImageMagick : ConversionJob
     {
         private const float BaseDpiForPdfConversion = 200f;
+        private const float MinimumPdfDpi = 72f;
+        private const float MaximumPdfDpi = 600f;
         private const int PdfPageCountTimeout = 60000;
+        private const float HighPdfDpi = 300f;
         private const int MaximumPdfBatchSize = 4;
         private const int MaximumPdfBatchSizeForHugeFiles = 24;
         private const long MaximumPdfCopiedSize = 10L * 1024 * 1024 * 1024;
@@ -216,7 +219,9 @@ namespace FileConverter.ConversionJobs
 
         private void ConvertPdf()
         {
-            float dpi = BaseDpiForPdfConversion;
+            float dpi = this.ConversionPreset.GetSettingsValue<float>(ConversionPreset.ConversionSettingKeys.DocumentDpi);
+            dpi = Math.Max(MinimumPdfDpi, Math.Min(MaximumPdfDpi, dpi));
+
             float scaleFactor = this.ConversionPreset.GetSettingsValue<float>(ConversionPreset.ConversionSettingKeys.ImageScale);
             if (Math.Abs(scaleFactor - 1f) >= 0.005f)
             {
@@ -241,12 +246,15 @@ namespace FileConverter.ConversionJobs
             this.StepProgress = string.Format(Properties.Resources.ProgressPages, 0, this.pageCount);
 
             // Convert small batches of pages in parallel, rather than loading the whole document in memory.
-            int batchSize = Math.Max(1, Math.Min(MaximumPdfBatchSize, this.pageCount / PdfWorkerCount));
+            // The memory used by a page depends on the square of the resolution: read less pages at once when it is high.
+            float highDpiFactor = Math.Max(1f, (dpi * dpi) / (HighPdfDpi * HighPdfDpi));
+            int maximumBatchSize = Math.Max(1, (int)(MaximumPdfBatchSize / highDpiFactor));
+            int batchSize = Math.Max(1, Math.Min(maximumBatchSize, this.pageCount / PdfWorkerCount));
             int workerCount = PdfWorkerCount;
 
             // ImageMagick copies the whole file each time some pages are read: use less but bigger batches when the file is huge.
             long fileSize = new System.IO.FileInfo(this.InputFilePath).Length;
-            int minimumBatchSize = (int)Math.Min(MaximumPdfBatchSizeForHugeFiles, (fileSize * this.pageCount) / MaximumPdfCopiedSize);
+            int minimumBatchSize = (int)Math.Min(MaximumPdfBatchSizeForHugeFiles / highDpiFactor, (fileSize * this.pageCount) / MaximumPdfCopiedSize);
             if (minimumBatchSize > batchSize)
             {
                 batchSize = minimumBatchSize;

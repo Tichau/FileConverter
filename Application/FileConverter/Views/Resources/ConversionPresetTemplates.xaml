@@ -521,6 +521,7 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
             <!--Quality-->
             <Label Content="{x:Static project:Resources.Quality}" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Right"/>
@@ -550,9 +551,20 @@
                               Content="{x:Static project:Resources.ClampToLowestPowerOfTwoSize}" 
                               IsChecked="{Binding Settings, ConverterParameter=ImageClampSizePowerOf2|System.Boolean, Converter={StaticResource ConversionSettingsToValueType}, Mode=TwoWay}" />
             </Grid>
+            <!--Resolution of the documents-->
+            <Label Content="{x:Static project:Resources.DocumentDpi}" ToolTip="{x:Static project:Resources.DocumentDpiTooltip}" Grid.Row="2" Grid.Column="0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+            <Grid Grid.Row="2" Grid.Column="1" ToolTip="{x:Static project:Resources.DocumentDpiTooltip}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="80"/>
+                </Grid.ColumnDefinitions>
+                <Slider Grid.Column="0" AutomationProperties.Name="{x:Static project:Resources.DocumentDpi}" Value="{Binding Settings, ConverterParameter=DocumentDpi|System.Double, ConverterCulture={x:Static globalization:CultureInfo.InvariantCulture}, Converter={StaticResource ConversionSettingsToValueType}, Mode=TwoWay}" Margin="0,2,0,0" VerticalAlignment="Center" IsSnapToTickEnabled="True" Minimum="72" Maximum="600" SmallChange="25" LargeChange="100" TickPlacement="BottomRight" Ticks="72 100 150 200 250 300 350 400 450 500 550 600" Foreground="{DynamicResource AccentTextBrush}"/>
+                <!--Any value can be typed, not only the ones of the slider.-->
+                <controls:DocumentDpiTextBox Grid.Column="1" Margin="4,2,0,2" VerticalAlignment="Center" AutomationProperties.Name="{x:Static project:Resources.DocumentDpi}"/>
+            </Grid>
             <!--Rotate-->
-            <Label Content="{x:Static project:Resources.Rotate}" Grid.Row="2" Grid.Column="0" HorizontalAlignment="Right"/>
-            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
+            <Label Content="{x:Static project:Resources.Rotate}" Grid.Row="3" Grid.Column="0" HorizontalAlignment="Right"/>
+            <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal">
                 <RadioButton Content="{x:Static project:Resources.ZeroDegreesRotationTitle}" ToolTip="{x:Static project:Resources.ZeroDegreesRotationTooltip}" Margin="0,7,7,7"
                                  IsChecked="{Binding Settings, ConverterParameter=ImageRotation|0, Converter={StaticResource ConversionSettingsEquals}, Mode=TwoWay}"/>
                 <RadioButton Content="{x:Static project:Resources.NinetyDegreesRotationTitle}" ToolTip="{x:Static project:Resources.NinetyDegreesRotationTooltip}" Margin="7"
@@ -572,6 +584,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
@@ -600,9 +613,20 @@
                               Content="{x:Static project:Resources.ClampToLowestPowerOfTwoSize}" 
                               IsChecked="{Binding Settings, ConverterParameter=ImageClampSizePowerOf2|System.Boolean, Converter={StaticResource ConversionSettingsToValueType}, Mode=TwoWay}" />
             </Grid>
+            <!--Resolution of the documents-->
+            <Label Content="{x:Static project:Resources.DocumentDpi}" ToolTip="{x:Static project:Resources.DocumentDpiTooltip}" Grid.Row="1" Grid.Column="0" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+            <Grid Grid.Row="1" Grid.Column="1" ToolTip="{x:Static project:Resources.DocumentDpiTooltip}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="80"/>
+                </Grid.ColumnDefinitions>
+                <Slider Grid.Column="0" AutomationProperties.Name="{x:Static project:Resources.DocumentDpi}" Value="{Binding Settings, ConverterParameter=DocumentDpi|System.Double, ConverterCulture={x:Static globalization:CultureInfo.InvariantCulture}, Converter={StaticResource ConversionSettingsToValueType}, Mode=TwoWay}" Margin="0,2,0,0" VerticalAlignment="Center" IsSnapToTickEnabled="True" Minimum="72" Maximum="600" SmallChange="25" LargeChange="100" TickPlacement="BottomRight" Ticks="72 100 150 200 250 300 350 400 450 500 550 600" Foreground="{DynamicResource AccentTextBrush}"/>
+                <!--Any value can be typed, not only the ones of the slider.-->
+                <controls:DocumentDpiTextBox Grid.Column="1" Margin="4,2,0,2" VerticalAlignment="Center" AutomationProperties.Name="{x:Static project:Resources.DocumentDpi}"/>
+            </Grid>
             <!--Rotate-->
-            <Label Content="{x:Static project:Resources.Rotate}" Grid.Row="1" Grid.Column="0" HorizontalAlignment="Right"/>
-            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
+            <Label Content="{x:Static project:Resources.Rotate}" Grid.Row="2" Grid.Column="0" HorizontalAlignment="Right"/>
+            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
                 <RadioButton Content="{x:Static project:Resources.ZeroDegreesRotationTitle}" ToolTip="{x:Static project:Resources.ZeroDegreesRotationTooltip}" Margin="0,7,7,7"
                                  IsChecked="{Binding Settings, ConverterParameter=ImageRotation|0, Converter={StaticResource ConversionSettingsEquals}, Mode=TwoWay}"/>
                 <RadioButton Content="{x:Static project:Resources.NinetyDegreesRotationTitle}" ToolTip="{x:Static project:Resources.NinetyDegreesRotationTooltip}" Margin="7"
@@ -620,6 +644,9 @@
         <Style.Triggers>
             <DataTrigger Binding="{Binding OutputType}" Value="Aac">
                 <Setter Property="ContentTemplate" Value="{StaticResource AacSettingsDataTemplate}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding OutputType}" Value="Avif">
+                <Setter Property="ContentTemplate" Value="{StaticResource JpgSettingsDataTemplate}"/>
             </DataTrigger>
             <DataTrigger Binding="{Binding OutputType}" Value="Avi">
                 <Setter Property="ContentTemplate" Value="{StaticResource AviSettingsDataTemplate}"/>

@@ -301,6 +301,12 @@ use maj for uppercase version</value>
   <data name="Save" xml:space="preserve">
     <value>Save</value>
   </data>
+  <data name="DocumentDpi" xml:space="preserve">
+    <value>PDF DPI :</value>
+  </data>
+  <data name="DocumentDpiTooltip" xml:space="preserve">
+    <value>Resolution of the pages of the PDF and Office documents. A higher value gives sharper but bigger images. The other files are not affected.</value>
+  </data>
   <data name="Scale" xml:space="preserve">
     <value>Scale :</value>
   </data>
