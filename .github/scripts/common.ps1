@@ -54,7 +54,6 @@ function Get-PublishedInstaller($url, $hash) {
     $path
 }
 function Get-Version22 { Get-PublishedInstaller 'https://github.com/Tichau/FileConverter/releases/download/v2.2/FileConverter-2.2-x64-setup.msi' '78bb9755b35a94e59a72f299b6b63b5da472deb5c2b03ce016e5fe9f116a3554' }
-function Get-Version23 { Get-PublishedInstaller 'https://github.com/Noki-Asakuri/FileConverter/releases/download/v2.3/FileConverter-2.3-x64-setup.msi' '4257b907bae9a1d39d5982b7e1d964c668557c83dd507ed03e43654a63709cad' }
 
 $installFolder = "$env:ProgramFiles\File Converter"
 

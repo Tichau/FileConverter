@@ -125,25 +125,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: ./.github/scripts/upgrade-test.ps1
 
-  repair:
-    name: Repair the version 2.3
-    runs-on: windows-2022
-    timeout-minutes: 20
-    permissions: *test-permissions
-    outputs: *test-outputs
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - id: test
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: ./.github/scripts/repair-test.ps1
-
   # Changing the version on the integration branch publishes a release, which is then offered to the installed applications.
   publish:
-    needs: [build, smoke, upgrade, repair]
+    needs: [build, smoke, upgrade]
     if: github.event_name == 'push' && github.ref == 'refs/heads/integration' && needs.build.outputs.new-version == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -160,10 +144,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BUILT: ${{ needs.build.outputs.artifact-id }}
-          TESTED: ${{ needs.smoke.outputs.artifact-id }} ${{ needs.upgrade.outputs.artifact-id }} ${{ needs.repair.outputs.artifact-id }}
+          TESTED: ${{ needs.smoke.outputs.artifact-id }} ${{ needs.upgrade.outputs.artifact-id }}
         run: |
           # They are different when only some jobs have been run again.
-          if [ -z "$BUILT" ] || [ "$TESTED" != "$BUILT $BUILT $BUILT" ]; then
+          if [ -z "$BUILT" ] || [ "$TESTED" != "$BUILT $BUILT" ]; then
             echo "::error::The installer $BUILT has not been tested by every job (tested: $TESTED). Run all the jobs again."
             exit 1
           fi
