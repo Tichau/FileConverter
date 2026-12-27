@@ -2,7 +2,7 @@
   <PropertyGroup>
     <!-- Accept the Open Source Maintenance Fee EULA of WiX: https://wixtoolset.org/osmf/ -->
     <AcceptEula>wix7</AcceptEula>
-    <ProductVersion>2.4.1</ProductVersion>
+    <ProductVersion>2.4.2</ProductVersion>
     <OutputName>FileConverter-setup</OutputName> <!-- https://github.com/firegiant/HeatWaveSupport/issues/73 -->
       <OutputPath>bin\$(Platform)\$(Configuration)\</OutputPath>
     <IntermediateOutputPath>obj\$(Platform)\$(Configuration)\</IntermediateOutputPath>
