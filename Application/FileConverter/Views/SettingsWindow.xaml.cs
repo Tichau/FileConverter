@@ -343,7 +343,7 @@ namespace FileConverter.Views
             return null;
         }
 
-        private void UpgradeCheckStatus_TargetUpdated(object sender, DataTransferEventArgs args)
+        private void Status_TargetUpdated(object sender, DataTransferEventArgs args)
         {
             // Let the screen readers announce the result.
             UIElementAutomationPeer.CreatePeerForElement((UIElement)sender)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);

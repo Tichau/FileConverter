@@ -12,6 +12,7 @@ namespace FileConverter.ViewModels
     using System.Threading.Tasks;
     using System.Windows.Data;
     using System.Windows.Input;
+    using System.Windows.Threading;
 
     using Microsoft.Win32;
     
@@ -35,6 +36,8 @@ namespace FileConverter.ViewModels
         private Settings settings;
         private bool displaySeeChangeLogLink = true;
         private string upgradeCheckStatus;
+        private string saveStatus;
+        private readonly DispatcherTimer saveStatusTimer;
 
         private RelayCommand<string> openUrlCommand;
         private RelayCommand getChangeLogContentCommand;
@@ -71,6 +74,9 @@ namespace FileConverter.ViewModels
             this.removePresetCommand = new RelayCommand(this.RemoveSelectedPreset, this.CanRemoveSelectedPreset);
             this.saveCommand = new RelayCommand(this.SaveSettings, this.CanSaveSettings);
             this.closeCommand = new RelayCommand<CancelEventArgs>(this.CloseSettings);
+
+            this.saveStatusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+            this.saveStatusTimer.Tick += (sender, args) => this.ClearSaveStatus();
 
             ISettingsService settingsService = Ioc.Default.GetRequiredService<ISettingsService>();
             this.Settings = settingsService.Settings;
@@ -306,6 +312,20 @@ namespace FileConverter.ViewModels
             }
         }
 
+        /// <summary>
+        /// Gets the confirmation displayed for a few seconds after a save, null when there is none.
+        /// </summary>
+        public string SaveStatus
+        {
+            get => this.saveStatus;
+
+            private set
+            {
+                this.saveStatus = value;
+                this.OnPropertyChanged();
+            }
+        }
+
         public ICommand CheckForUpgradeCommand => this.checkForUpgradeCommand;
 
         public ICommand GetChangeLogContentCommand => this.getChangeLogContentCommand;
@@ -534,6 +554,8 @@ namespace FileConverter.ViewModels
 
         private void CloseSettings(CancelEventArgs args)
         {
+            this.ClearSaveStatus();
+
             ISettingsService settingsService = Ioc.Default.GetRequiredService<ISettingsService>();
             settingsService.RevertSettings();
 
@@ -555,18 +577,29 @@ namespace FileConverter.ViewModels
             return string.IsNullOrEmpty(this.Error);
         }
 
+        private void ClearSaveStatus()
+        {
+            this.saveStatusTimer.Stop();
+            this.SaveStatus = null;
+        }
+
         private void SaveSettings()
         {
+            this.ClearSaveStatus();
+
             // Compute parent folder names.
             this.settings.ConversionPresets.Clear();
             this.ComputePresetsParentFoldersNamesAndFillSettings(this.presetsRootFolder, new List<string>());
             
             // Save changes.
             ISettingsService settingsService = Ioc.Default.GetRequiredService<ISettingsService>();
-            settingsService.SaveSettings();
+            if (!settingsService.SaveSettings())
+            {
+                return;
+            }
 
-            INavigationService navigationService = Ioc.Default.GetRequiredService<INavigationService>();
-            navigationService.Close(Pages.Settings, false);
+            this.SaveStatus = Properties.Resources.SettingsSaved;
+            this.saveStatusTimer.Start();
         }
 
         private void CreateFolder()

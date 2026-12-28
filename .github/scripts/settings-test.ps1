@@ -64,6 +64,14 @@ function Enter-Dpi($text) {
 }
 function Get-SliderDpi { (Find-Element $window 'Slider' 'PDF DPI :').GetCurrentPattern([Windows.Automation.RangeValuePattern]::Pattern).Current.Value }
 function Assert-Equal($value, $expected, $title) { if ("$value" -ne "$expected") { throw "$title is '$value' instead of '$expected'." } }
+# The window stays open after a save, until the user closes it.
+function Save-AndClose {
+    (Find-Element $window 'Button' 'Save').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Find-Element $window 'Text' 'Settings saved.' | Out-Null
+    if ($process.WaitForExit(1000)) { throw 'The application has been closed by the save.' }
+    $window.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
+    if (-not $process.WaitForExit(15000)) { throw 'The application is still open after closing the settings window.' }
+}
 function Save-Screenshot($name) {
     $bounds = $window.Current.BoundingRectangle
     $image = [Drawing.Bitmap]::new([int]$bounds.Width, [int]$bounds.Height)
@@ -131,8 +139,7 @@ try {
     Assert-Equal $toggle.Current.ToggleState 'On' 'The state of flac'
     $toggle.Toggle()
 
-    (Find-Element $window 'Button' 'Save').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-    if (-not $process.WaitForExit(15000)) { throw 'The settings window is still open after the save.' }
+    Save-AndClose
 }
 catch {
     if ($window) { Save-Screenshot 'failure' }
@@ -158,8 +165,7 @@ function Save-Settings {
     try {
         for ($i = 0; $i -lt 100 -and $process.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 200; $process.Refresh() }
         $window = $automation::FromHandle($process.MainWindowHandle)
-        (Find-Element $window 'Button' 'Save').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-        if (-not $process.WaitForExit(15000)) { throw 'The settings window is still open after the save.' }
+        Save-AndClose
     }
     finally { if (-not $process.HasExited) { $process | Stop-Process -Force } }
     if ((Get-Content $settingsPath -Raw) -notmatch 'ModifiedPresetsDetected="true"') { throw 'The settings have not been saved.' }

@@ -232,8 +232,12 @@
         <!-- Header -->
         <TextBlock DockPanel.Dock="Top" Text="{x:Static project:Resources.Settings}" Style="{StaticResource TitleText}" Margin="0,0,0,8" />
 
-        <Button DockPanel.Dock="Bottom" Content="{x:Static project:Resources.Save}" HorizontalAlignment="Right" MinWidth="110" Margin="0,14,0,0"
-                Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButton}" />
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+            <Button DockPanel.Dock="Right" Content="{x:Static project:Resources.Save}" MinWidth="110"
+                    Command="{Binding SaveCommand}" Style="{StaticResource PrimaryButton}" />
+            <TextBlock Margin="0,0,12,0" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource SecondaryText}" Text="{Binding SaveStatus, Mode=OneWay, NotifyOnTargetUpdated=True}"
+                       AutomationProperties.LiveSetting="Polite" TargetUpdated="Status_TargetUpdated" />
+        </DockPanel>
 
         <TabControl>
 
@@ -561,7 +565,7 @@
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
                             <Button VerticalAlignment="Center" Command="{Binding CheckForUpgradeCommand, Mode=OneWay}" Content="{x:Static project:Resources.CheckForUpdates}" />
                             <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Style="{StaticResource SecondaryText}" Text="{Binding UpgradeCheckStatus, Mode=OneWay, NotifyOnTargetUpdated=True}"
-                                       AutomationProperties.LiveSetting="Polite" TargetUpdated="UpgradeCheckStatus_TargetUpdated" />
+                                       AutomationProperties.LiveSetting="Polite" TargetUpdated="Status_TargetUpdated" />
                         </DockPanel>
 
                         <TextBlock DockPanel.Dock="Top" Margin="0,0,0,10"

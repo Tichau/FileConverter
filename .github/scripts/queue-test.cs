@@ -13,7 +13,7 @@ class TestSettings : ISettingsService
     private readonly Settings settings = new Settings();
     public Settings Settings { get { return this.settings; } }
     public bool PostInstallationInitialization() { return true; }
-    public void SaveSettings() { }
+    public bool SaveSettings() { return true; }
     public void RevertSettings() { }
 }
 

@@ -427,6 +427,9 @@ namespace FileConverter
             {
                 IConversionService conversionService = Ioc.Default.GetRequiredService<IConversionService>();
 
+                // Use a copy: the settings window can modify the original during the conversions.
+                conversionPreset = new ConversionPreset(conversionPreset.ShortName, conversionPreset) { InputPostConversionAction = conversionPreset.InputPostConversionAction };
+
                 // Create conversion jobs.
                 Debug.Log($"Create jobs for conversion preset: '{conversionPreset.FullName}'");
                 try

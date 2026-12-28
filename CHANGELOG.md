@@ -1,5 +1,11 @@
 # Change Log
 
+## Unreleased
+
+- New: The settings window stays open after a save.
+- Fixes: The settings could be lost when their save failed.
+- Fixes: Modifying a preset in the settings, even without saving it, changed the conversions already in progress.
+
 ## Version 2.4.4
 
 - Fixes: The presets of the context menu did nothing after an upgrade, until Windows Explorer was restarted. Restart Windows (or Windows Explorer) once after the installation of this version, because the previous one is still loaded.

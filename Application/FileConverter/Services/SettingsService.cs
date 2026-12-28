@@ -111,7 +111,7 @@ namespace FileConverter.Services
             return this.Save(settings);
         }
 
-        public void SaveSettings()
+        public bool SaveSettings()
         {
             try
             {
@@ -136,7 +136,14 @@ namespace FileConverter.Services
                 Debug.Log($"Can't detect the modified presets. {exception.Message}");
             }
 
-            this.Save(this.Settings);
+            // Loading the previous settings has activated their language.
+            if (this.Settings.ApplicationLanguage != null)
+            {
+                System.Threading.Thread.CurrentThread.CurrentCulture = this.Settings.ApplicationLanguage;
+                System.Threading.Thread.CurrentThread.CurrentUICulture = this.Settings.ApplicationLanguage;
+            }
+
+            return this.Save(this.Settings);
         }
 
         public void RevertSettings()
@@ -224,12 +231,29 @@ namespace FileConverter.Services
 
             settings.Clean();
 
-            // Save the settings in a temporary files (we'll write the settings file when we'll succeed to write the registry keys).
-            XmlHelpers.SaveToFile("Settings", this.UserSettingsTemporaryFilePath, settings);
+            try
+            {
+                // Save the settings in a temporary file, to keep the previous settings if it fails.
+                FileConverterExtension.XmlHelpers.SaveToFile("Settings", this.UserSettingsTemporaryFilePath, settings);
 
-            // Copy temporary settings file to the real settings file.
-            File.Copy(this.UserSettingsTemporaryFilePath, FileConverterExtension.PathHelpers.UserSettingsFilePath, true);
-            File.Delete(this.UserSettingsTemporaryFilePath);
+                // Copy temporary settings file to the real settings file.
+                File.Copy(this.UserSettingsTemporaryFilePath, FileConverterExtension.PathHelpers.UserSettingsFilePath, true);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError($"Fail to save the settings. {exception.Message}");
+                return false;
+            }
+
+            try
+            {
+                File.Delete(this.UserSettingsTemporaryFilePath);
+            }
+            catch (Exception exception)
+            {
+                // The settings are saved. The next save will replace this file.
+                Debug.Log($"Can't delete the temporary settings file. {exception.Message}");
+            }
 
             return true;
         }

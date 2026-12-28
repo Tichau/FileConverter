@@ -11,7 +11,7 @@ namespace FileConverter.Services
 
         bool PostInstallationInitialization();
 
-        void SaveSettings();
+        bool SaveSettings();
 
         void RevertSettings();
     }

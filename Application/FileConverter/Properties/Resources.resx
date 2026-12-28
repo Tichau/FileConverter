@@ -655,4 +655,7 @@ use maj for uppercase version</value>
   <data name="ApplicationUpToDate" xml:space="preserve">
     <value>File Converter is up to date.</value>
   </data>
+  <data name="SettingsSaved" xml:space="preserve">
+    <value>Settings saved.</value>
+  </data>
 </root>
