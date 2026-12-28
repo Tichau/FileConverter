@@ -30,10 +30,17 @@ namespace FileConverter.Diagnostics
             for (int index = 0; index < diagnosticsDirectories.Length; index++)
             {
                 string directory = diagnosticsDirectories[index];
-                DateTime creationTime = Directory.GetCreationTime(directory);
-                if (creationTime < expirationDate)
+                try
                 {
-                    Directory.Delete(directory, true);
+                    DateTime creationTime = Directory.GetCreationTime(directory);
+                    if (creationTime < expirationDate)
+                    {
+                        Directory.Delete(directory, true);
+                    }
+                }
+                catch (Exception)
+                {
+                    // Used by another instance, still running or deleting it too. An exception here would prevent the application from starting.
                 }
             }
 

@@ -274,6 +274,19 @@ if ($logs | Select-String -SimpleMatch 'render the document instead') { $errors 
 $kept = (Get-ChildItem $dir -Filter 'keep*').Name -join ', '
 if ($kept -ne 'keep.mp4') { $errors += "After a failure, expected only keep.mp4 but found: $kept." }
 
+# The logs of an instance open for more than a day can't be deleted: it should not prevent the next conversions.
+$open = Start-Process $exe -ArgumentList '--settings' -PassThru
+for ($i = 0; $i -lt 60 -and $open.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 250; $open.Refresh() }
+$openLogs = @(Get-ChildItem "$env:LOCALAPPDATA\FileConverter" -Directory -Filter "Diagnostics-*-$($open.Id)")
+if ($open.HasExited -or $openLogs.Count -ne 1) { $errors += 'The instance to keep open has not started.' }
+$openLogs | ForEach-Object { $_.CreationTime = (Get-Date).AddDays(-2) }
+Copy-Item "$dir\image.png" "$dir\other-open.png"
+$otherOpen = Convert-File 'ToWebp' 'other-open.png'
+$null = $otherOpen.Handle # Needed to get the exit code.
+if (-not $otherOpen.WaitForExit(30000)) { $errors += 'The conversion is stuck when another instance is open for more than a day.'; $otherOpen | Stop-Process -Force }
+elseif ($otherOpen.ExitCode -ne 0 -or -not (Test-Path "$dir\other-open.webp")) { $errors += 'The conversion failed when another instance is open for more than a day.' }
+if (-not $open.HasExited) { $open | Stop-Process -Force; $open.WaitForExit() }
+
 Show-Step 'checks'
 try { & "$PSScriptRoot/settings-test.ps1" $exe } catch { $errors += "The test of the settings failed: $_" }
 Show-Step 'settings'

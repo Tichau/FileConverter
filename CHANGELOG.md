@@ -1,5 +1,9 @@
 # Change Log
 
+## Version 2.4.3
+
+- Fixes: Nothing happened when starting a conversion while another File Converter had been open for more than a day.
+
 ## Version 2.4.2
 
 - New: Choose the resolution (DPI) of the images created from pdf and Office documents, in the settings of the presets.
