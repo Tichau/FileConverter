@@ -211,7 +211,7 @@ namespace FileConverter.ConversionJobs
                         string scaleArgs = string.Empty;
                         if (Math.Abs(scaleFactor - 1f) >= 0.005f)
                         {
-                            scaleArgs = $"-vf scale=iw*{scaleFactor.ToString("#.##", CultureInfo.InvariantCulture)}:ih*{scaleFactor.ToString("#.##", CultureInfo.InvariantCulture)}";
+                            scaleArgs = $"-vf scale=iw*{ConversionJob_FFMPEG.FormatScaleFactor(scaleFactor)}:ih*{ConversionJob_FFMPEG.FormatScaleFactor(scaleFactor)}";
                         }
 
                         string encoderArgs = $"-q:v {this.JPGQualityToQualityIndex(encodingQuality)} {scaleArgs}";
@@ -345,7 +345,7 @@ namespace FileConverter.ConversionJobs
                         string scaleArgs = string.Empty;
                         if (Math.Abs(scaleFactor - 1f) >= 0.005f)
                         {
-                            scaleArgs = $"-vf scale=iw*{scaleFactor.ToString("#.##", CultureInfo.InvariantCulture)}:ih*{scaleFactor.ToString("#.##", CultureInfo.InvariantCulture)}";
+                            scaleArgs = $"-vf scale=iw*{ConversionJob_FFMPEG.FormatScaleFactor(scaleFactor)}:ih*{ConversionJob_FFMPEG.FormatScaleFactor(scaleFactor)}";
                         }
 
                         // http://www.howtogeek.com/203979/is-the-png-format-lossless-since-it-has-a-compression-parameter/
