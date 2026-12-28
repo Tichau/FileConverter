@@ -37,10 +37,17 @@ namespace FileConverter.ConversionJobs
             return channelArgs;
         }
 
+        internal static string FormatScaleFactor(float scaleFactor)
+        {
+            // "#.##" turns the 7.5% and 12.5% slider values into 0.08 and 0.13.
+            return scaleFactor.ToString("0.0##", CultureInfo.InvariantCulture);
+        }
+
         private static string ComputeTransformArgs(ConversionPreset conversionPreset, Helpers.HardwareAccelerationMode hwAccel = Helpers.HardwareAccelerationMode.Off)
         {
             float scaleFactor = conversionPreset.GetSettingsValue<float>(ConversionPreset.ConversionSettingKeys.VideoScale);
             string scaleArgs = string.Empty;
+            string scaleText = FormatScaleFactor(scaleFactor);
 
             if (conversionPreset.OutputType == OutputType.Mkv || conversionPreset.OutputType == OutputType.Mp4)
             {
@@ -48,16 +55,16 @@ namespace FileConverter.ConversionJobs
                 switch (hwAccel)
                 {
                     case Helpers.HardwareAccelerationMode.CUDA:
-                        scaleArgs = string.Format("scale_cuda=trunc(iw*{0}/2)*2:trunc(ih*{0}/2)*2:format=yuv420p", scaleFactor.ToString("#.##", CultureInfo.InvariantCulture));
+                        scaleArgs = string.Format("scale_cuda=trunc(iw*{0}/2)*2:trunc(ih*{0}/2)*2:format=yuv420p", scaleText);
                         break;
                     default:
-                        scaleArgs = string.Format("scale=trunc(iw*{0}/2)*2:trunc(ih*{0}/2)*2", scaleFactor.ToString("#.##", CultureInfo.InvariantCulture));
+                        scaleArgs = string.Format("scale=trunc(iw*{0}/2)*2:trunc(ih*{0}/2)*2", scaleText);
                         break;
                 }
             }
             else if (Math.Abs(scaleFactor - 1f) >= 0.005f)
             {
-                scaleArgs = string.Format("scale=iw*{0}:ih*{0}", scaleFactor.ToString("#.##", CultureInfo.InvariantCulture));
+                scaleArgs = string.Format("scale=iw*{0}:ih*{0}", scaleText);
             }
 
             float rotationAngleInDegrees = conversionPreset.GetSettingsValue<float>(ConversionPreset.ConversionSettingKeys.VideoRotation);
