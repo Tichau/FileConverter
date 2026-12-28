@@ -37,27 +37,24 @@ namespace FileConverter.ConversionJobs
             return channelArgs;
         }
 
-        private static string ComputeTransformArgs(ConversionPreset conversionPreset, Helpers.HardwareAccelerationMode hwAccel = Helpers.HardwareAccelerationMode.Off)
+        private static string ComputeTransformArgs(ConversionPreset conversionPreset, int maximumShortSide = 0)
         {
             float scaleFactor = conversionPreset.GetSettingsValue<float>(ConversionPreset.ConversionSettingKeys.VideoScale);
             string scaleArgs = string.Empty;
 
-            if (conversionPreset.OutputType == OutputType.Mkv || conversionPreset.OutputType == OutputType.Mp4)
+            if (maximumShortSide > 0)
+            {
+                // Works for landscape and portrait videos, the other side keeps the aspect ratio.
+                scaleArgs = $"scale='if(gt(iw,ih),-2,{maximumShortSide})':'if(gt(iw,ih),{maximumShortSide},-2)'";
+            }
+            else if (conversionPreset.OutputType == OutputType.Mkv || conversionPreset.OutputType == OutputType.Mp4)
             {
                 // This presets use h264 codec, the size of the video need to be divisible by 2.
-                switch (hwAccel)
-                {
-                    case Helpers.HardwareAccelerationMode.CUDA:
-                        scaleArgs = string.Format("scale_cuda=trunc(iw*{0}/2)*2:trunc(ih*{0}/2)*2:format=yuv420p", scaleFactor.ToString("#.##", CultureInfo.InvariantCulture));
-                        break;
-                    default:
-                        scaleArgs = string.Format("scale=trunc(iw*{0}/2)*2:trunc(ih*{0}/2)*2", scaleFactor.ToString("#.##", CultureInfo.InvariantCulture));
-                        break;
-                }
+                scaleArgs = string.Format("scale=trunc(iw*{0}/2)*2:trunc(ih*{0}/2)*2", scaleFactor.ToString("0.####", CultureInfo.InvariantCulture));
             }
             else if (Math.Abs(scaleFactor - 1f) >= 0.005f)
             {
-                scaleArgs = string.Format("scale=iw*{0}:ih*{0}", scaleFactor.ToString("#.##", CultureInfo.InvariantCulture));
+                scaleArgs = string.Format("scale=iw*{0}:ih*{0}", scaleFactor.ToString("0.####", CultureInfo.InvariantCulture));
             }
 
             float rotationAngleInDegrees = conversionPreset.GetSettingsValue<float>(ConversionPreset.ConversionSettingKeys.VideoRotation);
@@ -104,12 +101,10 @@ namespace FileConverter.ConversionJobs
                 transformArgs += rotationArgs;
             }
 
-            if (hwAccel != Helpers.HardwareAccelerationMode.CUDA && (conversionPreset.OutputType == OutputType.Mkv || conversionPreset.OutputType == OutputType.Mp4))
+            if (conversionPreset.OutputType == OutputType.Mkv || conversionPreset.OutputType == OutputType.Mp4)
             {
                 // For H.264 in MP4/MKV, force yuv420p for broad player compatibility:
                 // http://trac.ffmpeg.org/wiki/Encode/H.264#Encodingfordumbplayers
-                // - Software encoding and non-CUDA hardware (e.g., AMF) come through this path.
-                // - CUDA is excluded here because the scale_cuda path above already sets format=yuv420p.
                 transformArgs += (transformArgs.Length > 0 ? "," : string.Empty) + "format=yuv420p";
                 //// TODO: maybe there should be an option for this on the settings?
             }
@@ -237,7 +232,8 @@ namespace FileConverter.ConversionJobs
             switch (encoding)
             {
                 case EncodingMode.Wav8:
-                    return "pcm_s8le";
+                    // 8 bits samples are always unsigned in wav files.
+                    return "pcm_u8";
 
                 case EncodingMode.Wav16:
                     return "pcm_s16le";

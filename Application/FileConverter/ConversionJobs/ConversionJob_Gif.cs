@@ -20,8 +20,9 @@ namespace FileConverter.ConversionJobs
         {
             base.Cancel();
 
-            this.pngConversionJob.Cancel();
-            this.gifConversionJob.Cancel();
+            // The png conversion job only exists when the input is an image that needs an intermediate file.
+            this.pngConversionJob?.Cancel();
+            this.gifConversionJob?.Cancel();
         }
 
         protected override void Initialize()
@@ -58,8 +59,9 @@ namespace FileConverter.ConversionJobs
                 inputFilePath = this.InputFilePath;
             }
 
-            // Convert png file into ico.
-            this.gifConversionJob = new ConversionJob_FFMPEG(this.ConversionPreset, inputFilePath);
+            // Use a copy of the preset without post conversion action: only this job is allowed to move or delete the input file.
+            ConversionPreset gifPreset = new ConversionPreset("To gif", this.ConversionPreset);
+            this.gifConversionJob = new ConversionJob_FFMPEG(gifPreset, inputFilePath);
             this.gifConversionJob.PrepareConversion(this.OutputFilePath);
         }
 
@@ -87,6 +89,11 @@ namespace FileConverter.ConversionJobs
                 }
             }
 
+            if (this.CancelIsRequested)
+            {
+                return;
+            }
+
             Diagnostics.Debug.Log(string.Empty);
             Diagnostics.Debug.Log("Convert png intermediate image to gif.");
             this.gifConversionJob.StartConversion();
@@ -96,6 +103,8 @@ namespace FileConverter.ConversionJobs
                 this.ConversionFailed(this.gifConversionJob.ErrorMessage);
                 return;
             }
+
+            this.HasConversionWarnings |= this.gifConversionJob.HasConversionWarnings;
 
             if (!string.IsNullOrEmpty(this.intermediateFilePath))
             {

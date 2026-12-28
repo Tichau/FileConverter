@@ -15,10 +15,16 @@ namespace FileConverter.ConversionJobs
     public partial class ConversionJob_FFMPEG : ConversionJob
     {
         private readonly Regex durationRegex = new Regex(@"Duration:\s*([0-9][0-9]):([0-9][0-9]):([0-9][0-9])\.([0-9][0-9]),.*bitrate:\s*([0-9]+) kb\/s");
-        private readonly Regex progressRegex = new Regex(@"size=\s*([0-9]+).*time=([0-9][0-9]):([0-9][0-9]):([0-9][0-9]).([0-9][0-9])\s+bitrate=\s*([0-9]+.[0-9])");
+        private readonly Regex progressRegex = new Regex(@"size=.*time=\s*([0-9]+):([0-9][0-9]):([0-9][0-9])\.([0-9][0-9])");
+
+        private const string BaseArguments = "-n -progress pipe:1";
 
         private TimeSpan fileDuration;
         private TimeSpan actualConvertedDuration;
+        private string firstError = string.Empty;
+        private double targetSizeInBytes;
+        private float passProgressStart = 0f;
+        private float passProgressLength = 1f;
 
         private ProcessStartInfo ffmpegProcessStartInfo;
 
@@ -88,7 +94,7 @@ namespace FileConverter.ConversionJobs
 
         protected virtual void FillFFMpegArgumentsList()
         {
-            const string baseArgs = "-n -progress pipe:1";
+            const string baseArgs = BaseArguments;
 
             bool customCommandEnabled = this.ConversionPreset.GetSettingsValue<bool>(ConversionPreset.ConversionSettingKeys.EnableFFMPEGCustomCommand);
             if (customCommandEnabled)
@@ -99,6 +105,18 @@ namespace FileConverter.ConversionJobs
                 string arguments = $"{baseArgs} -i \"{this.InputFilePath}\" {customCommand} \"{this.OutputFilePath}\"";
                 this.ffmpegArgumentStringByPass.Add(new FFMpegPass(arguments));
 
+                return;
+            }
+
+            if (!this.TryGetTargetSize(out this.targetSizeInBytes))
+            {
+                this.ConversionFailed(Properties.Resources.ErrorInvalidTargetSize);
+                return;
+            }
+
+            if (this.targetSizeInBytes > 0)
+            {
+                // The arguments depend on the duration of the video, they are computed during the conversion.
                 return;
             }
 
@@ -195,7 +213,8 @@ namespace FileConverter.ConversionJobs
 
                 case OutputType.Ico:
                     {
-                        string encoderArgs = string.Empty;
+                        // Force a pixel format with an alpha channel to keep the transparency.
+                        string encoderArgs = "-pix_fmt bgra";
                         string arguments = $"{baseArgs} -i \"{this.InputFilePath}\" {encoderArgs} \"{this.OutputFilePath}\"";
 
                         this.ffmpegArgumentStringByPass.Add(new FFMpegPass(arguments));
@@ -211,7 +230,7 @@ namespace FileConverter.ConversionJobs
                         string scaleArgs = string.Empty;
                         if (Math.Abs(scaleFactor - 1f) >= 0.005f)
                         {
-                            scaleArgs = $"-vf scale=iw*{scaleFactor.ToString("#.##", CultureInfo.InvariantCulture)}:ih*{scaleFactor.ToString("#.##", CultureInfo.InvariantCulture)}";
+                            scaleArgs = $"-vf scale=iw*{scaleFactor.ToString("0.####", CultureInfo.InvariantCulture)}:ih*{scaleFactor.ToString("0.####", CultureInfo.InvariantCulture)}";
                         }
 
                         string encoderArgs = $"-q:v {this.JPGQualityToQualityIndex(encodingQuality)} {scaleArgs}";
@@ -262,7 +281,7 @@ namespace FileConverter.ConversionJobs
 
                         Helpers.HardwareAccelerationMode hwAccel = settingsService.Settings.HardwareAccelerationMode;
 
-                        string transformArgs = ConversionJob_FFMPEG.ComputeTransformArgs(this.ConversionPreset, hwAccel);
+                        string transformArgs = ConversionJob_FFMPEG.ComputeTransformArgs(this.ConversionPreset);
                         string videoFilteringArgs = ConversionJob_FFMPEG.Encapsulate("-vf", transformArgs);
 
                         string audioArgs = "-an";
@@ -282,7 +301,9 @@ namespace FileConverter.ConversionJobs
                                 int nvencQP = this.H264QualityToCRF(videoEncodingQuality);
                                 videoCodecArgs = $"-preset {this.H264EncodingSpeedToNVENCPreset(videoEncodingSpeed)} -rc constqp -qp {nvencQP}";
 
-                                hwAccelArg = "-hwaccel cuda -hwaccel_output_format cuda";
+                                // Decoded frames are copied back to system memory (no -hwaccel_output_format), so the filters also work when
+                                // ffmpeg falls back to software decoding because the GPU doesn't support the input format.
+                                hwAccelArg = "-hwaccel cuda";
                                 break;
 
                             case Helpers.HardwareAccelerationMode.AMF:
@@ -345,7 +366,7 @@ namespace FileConverter.ConversionJobs
                         string scaleArgs = string.Empty;
                         if (Math.Abs(scaleFactor - 1f) >= 0.005f)
                         {
-                            scaleArgs = $"-vf scale=iw*{scaleFactor.ToString("#.##", CultureInfo.InvariantCulture)}:ih*{scaleFactor.ToString("#.##", CultureInfo.InvariantCulture)}";
+                            scaleArgs = $"-vf scale=iw*{scaleFactor.ToString("0.####", CultureInfo.InvariantCulture)}:ih*{scaleFactor.ToString("0.####", CultureInfo.InvariantCulture)}";
                         }
 
                         // http://www.howtogeek.com/203979/is-the-png-format-lossless-since-it-has-a-compression-parameter/
@@ -432,44 +453,22 @@ namespace FileConverter.ConversionJobs
                 throw new Exception("The conversion preset must be valid.");
             }
 
+            if (this.targetSizeInBytes > 0)
+            {
+                this.ConvertToTargetSize();
+                return;
+            }
+
             for (int index = 0; index < this.ffmpegArgumentStringByPass.Count; index++)
             {
                 FFMpegPass currentPass = this.ffmpegArgumentStringByPass[index];
 
-                this.UserState = currentPass.Name;
-                this.ffmpegProcessStartInfo.Arguments = currentPass.Arguments;
+                this.ExecutePass(currentPass);
 
-                Diagnostics.Debug.Log($"Execute command: {this.ffmpegProcessStartInfo.FileName} {this.ffmpegProcessStartInfo.Arguments}.");
-                Diagnostics.Debug.Log(string.Empty);
-
-                try
+                if (this.State == ConversionState.Failed)
                 {
-                    using (Process exeProcess = Process.Start(this.ffmpegProcessStartInfo))
-                    {
-                        using (StreamReader reader = exeProcess.StandardError)
-                        {
-                            while (!reader.EndOfStream)
-                            {
-                                if (this.CancelIsRequested && !exeProcess.HasExited)
-                                {
-                                    exeProcess.Kill();
-                                }
-
-                                string result = reader.ReadLine();
-
-                                this.ParseFFMPEGOutput(result);
-
-                                Diagnostics.Debug.Log($"ffmpeg output: {result}");
-                            }
-                        }
-
-                        exeProcess.WaitForExit();
-                    }
-                }
-                catch
-                {
-                    this.ConversionFailed(Properties.Resources.ErrorFailedToLaunchFFMPEG);
-                    throw;
+                    // Don't execute the next passes after a failure or a cancellation.
+                    break;
                 }
             }
 
@@ -491,6 +490,88 @@ namespace FileConverter.ConversionJobs
             }
         }
 
+        private bool ExecutePass(FFMpegPass pass, bool failJobOnError = true)
+        {
+            this.UserState = pass.Name;
+            this.firstError = string.Empty;
+
+            string lastOutput = string.Empty;
+            int exitCode = this.RunFFMPEG(
+                pass.Arguments,
+                output =>
+                {
+                    this.ParseFFMPEGOutput(output);
+
+                    if (!string.IsNullOrWhiteSpace(output))
+                    {
+                        lastOutput = output;
+                    }
+                });
+
+            if (exitCode != 0)
+            {
+                if (failJobOnError)
+                {
+                    string message = string.IsNullOrEmpty(this.firstError) ? lastOutput : this.firstError;
+                    this.ConversionFailed(string.IsNullOrEmpty(message) ? $"ffmpeg exited with code {exitCode}." : message);
+                }
+
+                return false;
+            }
+
+            if (!string.IsNullOrEmpty(this.firstError))
+            {
+                Diagnostics.Debug.Log($"ffmpeg succeeded but reported an error: {this.firstError}");
+                this.HasConversionWarnings = true;
+            }
+
+            return true;
+        }
+
+        private int RunFFMPEG(string arguments, Action<string> onOutput)
+        {
+            this.ffmpegProcessStartInfo.Arguments = arguments;
+
+            Diagnostics.Debug.Log($"Execute command: {this.ffmpegProcessStartInfo.FileName} {this.ffmpegProcessStartInfo.Arguments}.");
+            Diagnostics.Debug.Log(string.Empty);
+
+            try
+            {
+                using (Process exeProcess = Process.Start(this.ffmpegProcessStartInfo))
+                {
+                    // Drain the standard output (-progress pipe:1), otherwise ffmpeg blocks when the pipe is full.
+                    exeProcess.BeginOutputReadLine();
+
+                    using (StreamReader reader = exeProcess.StandardError)
+                    {
+                        while (!reader.EndOfStream)
+                        {
+                            if (this.CancelIsRequested && !exeProcess.HasExited)
+                            {
+                                exeProcess.Kill();
+                            }
+
+                            string result = reader.ReadLine();
+
+                            onOutput?.Invoke(result);
+
+                            Diagnostics.Debug.Log($"ffmpeg output: {result}");
+                        }
+                    }
+
+                    exeProcess.WaitForExit();
+
+                    Diagnostics.Debug.Log($"ffmpeg exited with code {exeProcess.ExitCode}.");
+                    return exeProcess.ExitCode;
+                }
+            }
+            catch
+            {
+                this.ConversionFailed(Properties.Resources.ErrorFailedToLaunchFFMPEG);
+                throw;
+            }
+        }
+
         private void ParseFFMPEGOutput(string input)
         {
             Match match = this.durationRegex.Match(input);
@@ -508,21 +589,25 @@ namespace FileConverter.ConversionJobs
             if (this.fileDuration.Ticks > 0)
             {
                 match = this.progressRegex.Match(input);
-                if (match.Success && match.Groups.Count >= 7)
+                if (match.Success)
                 {
-                    int size = int.Parse(match.Groups[1].Value);
-                    int hours = int.Parse(match.Groups[2].Value);
-                    int minutes = int.Parse(match.Groups[3].Value);
-                    int seconds = int.Parse(match.Groups[4].Value);
-                    int milliseconds = int.Parse(match.Groups[5].Value) * 10;
-                    float bitrate = 0f;
-                    float.TryParse(match.Groups[6].Value, out bitrate);
+                    int hours = int.Parse(match.Groups[1].Value);
+                    int minutes = int.Parse(match.Groups[2].Value);
+                    int seconds = int.Parse(match.Groups[3].Value);
+                    int milliseconds = int.Parse(match.Groups[4].Value) * 10;
 
                     this.actualConvertedDuration = new TimeSpan(0, hours, minutes, seconds, milliseconds);
 
-                    this.Progress = this.actualConvertedDuration.Ticks / (float)this.fileDuration.Ticks;
+                    float passProgress = this.actualConvertedDuration.Ticks / (float)this.fileDuration.Ticks;
+                    this.Progress = this.passProgressStart + (this.passProgressLength * passProgress);
                     return;
                 }
+            }
+
+            if (string.IsNullOrEmpty(input) || char.IsWhiteSpace(input[0]))
+            {
+                // Metadata (title, artist...) are indented, they can contain words like 'Error'.
+                return;
             }
 
             // Remove file names from log to avoid false negative when some words like 'Error' are in file name (github issue #247).
@@ -535,9 +620,10 @@ namespace FileConverter.ConversionJobs
                     // It is normal for a transport stream to start with a broken frame.
                     // https://trac.ffmpeg.org/ticket/1622
                 }
-                else
+                else if (string.IsNullOrEmpty(this.firstError))
                 {
-                    this.ConversionFailed(input);
+                    // Some errors are recoverable (corrupted packet for example), the exit code tells whether the conversion failed or not.
+                    this.firstError = input;
                 }
             }
         }

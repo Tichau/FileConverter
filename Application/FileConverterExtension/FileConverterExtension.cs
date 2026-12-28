@@ -195,6 +195,8 @@ namespace FileConverterExtension
                 string extension = Path.GetExtension(filePath);
                 if (string.IsNullOrEmpty(extension))
                 {
+                    // Not compatible with any preset, but it needs to be counted to disable the presets.
+                    this.extensionCache.Add(string.Empty);
                     continue;
                 }
 

@@ -109,7 +109,9 @@ namespace FileConverter.ConversionJobs
             this.intermediateFilePath = PathHelpers.GenerateUniquePath(tempPath + fileName + ".wav");
 
             // Sub conversion job (for compression).
-            this.compressionConversionJob = ConversionJobFactory.Create(this.ConversionPreset, this.intermediateFilePath);
+            // Use a copy of the preset without post conversion action, the intermediate file is deleted by this job.
+            ConversionPreset compressionPreset = new ConversionPreset("Cda compression", this.ConversionPreset);
+            this.compressionConversionJob = ConversionJobFactory.Create(compressionPreset, this.intermediateFilePath);
             this.compressionConversionJob.PrepareConversion(this.OutputFilePath);
             this.compressionThread = Helpers.InstantiateThread("CDACompressionThread", this.CompressAsync);
         }

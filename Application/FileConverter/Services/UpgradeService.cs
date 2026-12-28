@@ -226,9 +226,10 @@ namespace FileConverter.Services
             string tempPath = System.IO.Path.GetTempPath();
             string installerPath = System.IO.Path.Combine(tempPath, fileName);
 
-            this.UpgradeVersionDescription.InstallerPath = installerPath;
-            this.UpgradeVersionDescription.InstallerDownloadInProgress = true;
-            this.UpgradeVersionDescription.InstallerDownloadProgress = 0;
+            UpgradeVersionDescription description = this.UpgradeVersionDescription;
+            description.InstallerPath = installerPath;
+            description.InstallerDownloadInProgress = true;
+            description.InstallerDownloadProgress = 0;
 
             // Source: https://stackoverflow.com/questions/2859790/the-request-was-aborted-could-not-create-ssl-tls-secure-channel#2904963
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
@@ -237,25 +238,30 @@ namespace FileConverter.Services
 
             try
             {
-                await this.webClient.DownloadFileTaskAsync(uri, installerPath);
+                // Don't depend on the UI thread, it is blocked when the application waits for the end of the download on exit.
+                await Task.Run(() => this.webClient.DownloadFileTaskAsync(uri, installerPath)).ConfigureAwait(false);
 
-                this.UpgradeVersionDescription.InstallerDownloadProgress = 100;
-                this.UpgradeVersionDescription.InstallerDownloadInProgress = false;
-                this.UpgradeVersionDescription = null;
+                this.webClient.DownloadProgressChanged -= this.WebClient_DownloadProgressChanged;
+                description.InstallerDownloadProgress = 100;
             }
             catch (Exception exception)
             {
+                this.webClient.DownloadProgressChanged -= this.WebClient_DownloadProgressChanged;
+                description.NeedToUpgrade = false;
+                description.InstallerDownloadProgress = 0;
+
                 Debug.LogError("Failed to download the new File Converter upgrade. You should try again or download it manually.");
                 Debug.Log(exception.ToString());
-                this.UpgradeVersionDescription.NeedToUpgrade = false;
             }
 
-            this.webClient.DownloadProgressChanged -= this.WebClient_DownloadProgressChanged;
+            // Must be the last change, the application exit waits for this flag.
+            description.InstallerDownloadInProgress = false;
         }
         
         private void WebClient_DownloadProgressChanged(object sender, DownloadProgressChangedEventArgs eventArgs)
         {
-            this.UpgradeVersionDescription.InstallerDownloadProgress = eventArgs.ProgressPercentage;
+            // Progress events are raised on thread pool threads and may be out of order.
+            this.UpgradeVersionDescription.InstallerDownloadProgress = Math.Max(this.UpgradeVersionDescription.InstallerDownloadProgress, eventArgs.ProgressPercentage);
         }
     }
 }

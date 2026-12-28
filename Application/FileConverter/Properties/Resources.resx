@@ -616,4 +616,22 @@ use maj for uppercase version</value>
   <data name="HardwareAccelerationModeVulkanName" xml:space="preserve">
     <value>Vulkan</value>
   </data>
+  <data name="ErrorCantReachTargetSize" xml:space="preserve">
+    <value>The video can't be compressed under {0} MB.</value>
+  </data>
+  <data name="ErrorCantReadVideoInformation" xml:space="preserve">
+    <value>Can't read the duration or the resolution of the video.</value>
+  </data>
+  <data name="ErrorInvalidTargetSize" xml:space="preserve">
+    <value>The maximum size of the preset is not a valid number.</value>
+  </data>
+  <data name="ErrorVideoTooLongForTargetSize" xml:space="preserve">
+    <value>The video is too long to fit in {0} MB.</value>
+  </data>
+  <data name="VideoTargetSize" xml:space="preserve">
+    <value>Maximum size (MB) :</value>
+  </data>
+  <data name="VideoTargetSizeTooltip" xml:space="preserve">
+    <value>Compress the video to the best quality that fits in this size. The quality setting is ignored and the resolution is reduced if needed. 0 to disable.</value>
+  </data>
 </root>

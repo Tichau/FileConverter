@@ -127,6 +127,12 @@ namespace FileConverter
 
             Debug.Log("Exit application.");
 
+            if (this.needToRunConversionThread)
+            {
+                // Without this, the conversions continue in background without any window to control them.
+                Ioc.Default.GetRequiredService<IConversionService>().CancelAll();
+            }
+
             IUpgradeService upgradeService = Ioc.Default.GetRequiredService<IUpgradeService>();
 
             if (!this.isSessionEnding && upgradeService.UpgradeVersionDescription != null && upgradeService.UpgradeVersionDescription.NeedToUpgrade)
@@ -143,6 +149,13 @@ namespace FileConverter
                     while (upgradeService.UpgradeVersionDescription.InstallerDownloadInProgress)
                     {
                         Thread.Sleep(1000);
+                    }
+
+                    if (!upgradeService.UpgradeVersionDescription.NeedToUpgrade)
+                    {
+                        Debug.Log("The installer download failed, skip the upgrade.");
+                        Debug.Release();
+                        return;
                     }
 
                     string installerPath = upgradeService.UpgradeVersionDescription.InstallerPath;

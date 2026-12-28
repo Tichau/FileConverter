@@ -21,6 +21,8 @@ namespace FileConverter.Services
 
         private ISettingsService settingsService;
 
+        private volatile bool cancelAllRequested;
+
         public ConversionService(ISettingsService settingsService)
         {
             if (settingsService == null)
@@ -62,6 +64,20 @@ namespace FileConverter.Services
             fileConvertionThread.Start();
         }
 
+        public void CancelAll()
+        {
+            // The queued jobs are canceled by the conversion queue thread.
+            this.cancelAllRequested = true;
+
+            for (int index = 0; index < this.conversionJobs.Count; index++)
+            {
+                if (this.conversionJobs[index].State == ConversionState.InProgress)
+                {
+                    this.conversionJobs[index].Cancel();
+                }
+            }
+        }
+
         private void ConvertFiles()
         {
             // Prepare conversions.
@@ -75,6 +91,14 @@ namespace FileConverter.Services
             Thread[] jobThreads = new Thread[this.numberOfConversionThread];
             while (true)
             {
+                if (this.cancelAllRequested)
+                {
+                    for (int jobIndex = 0; jobIndex < this.conversionJobs.Count; jobIndex++)
+                    {
+                        this.conversionJobs[jobIndex].CancelBeforeStart();
+                    }
+                }
+
                 // Compute conversion flags.
                 ConversionFlags conversionFlags = ConversionFlags.None;
                 bool allJobAreFinished = true;
@@ -134,6 +158,11 @@ namespace FileConverter.Services
                 }
 
                 Thread.Sleep(50);
+            }
+
+            if (this.cancelAllRequested)
+            {
+                return;
             }
 
             // Copy the output files to the clipboard

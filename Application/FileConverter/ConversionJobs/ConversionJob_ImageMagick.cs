@@ -27,8 +27,7 @@ namespace FileConverter.ConversionJobs
         {
             base.Initialize();
 
-            string applicationDirectory = System.IO.Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
-            MagickNET.SetGhostscriptDirectory(applicationDirectory);
+            ConversionJob_ImageMagick.InitializeGhostscript();
 
             this.isInputFilePdf = System.IO.Path.GetExtension(this.InputFilePath).ToLowerInvariant() == ".pdf";
 
@@ -42,10 +41,11 @@ namespace FileConverter.ConversionJobs
         {
             if (System.IO.Path.GetExtension(this.InputFilePath).ToLowerInvariant() == ".pdf")
             {
+                // This method is called before the initialization of the job.
+                ConversionJob_ImageMagick.InitializeGhostscript();
+
                 using (MagickImageCollection images = new MagickImageCollection())
                 {
-                    MagickReadSettings settings = new MagickReadSettings();
-                    settings.Density = new Density(1, 1);
                     images.Read(this.InputFilePath);
 
                     return images.Count;
@@ -97,6 +97,11 @@ namespace FileConverter.ConversionJobs
                         readSettings.FrameIndex = 0;
                         break;
 
+                    case ".svg":
+                        // The default background is white.
+                        readSettings.BackgroundColor = MagickColors.Transparent;
+                        break;
+
                     default:
                         break;
                 }
@@ -104,9 +109,30 @@ namespace FileConverter.ConversionJobs
                 using (MagickImage image = new MagickImage(this.InputFilePath, readSettings))
                 {
                     Debug.Log($"Load image {this.InputFilePath} succeed.");
+
+                    switch (inputExtension)
+                    {
+                        case ".jfif":
+                        case ".jpeg":
+                        case ".jpg":
+                        case ".png":
+                        case ".tif":
+                        case ".tiff":
+                        case ".webp":
+                            // Apply the exif orientation to the pixels, it is not supported by all the output formats.
+                            image.AutoOrient();
+                            break;
+                    }
+
                     this.ConvertImage(image);
                 }
             }
+        }
+
+        private static void InitializeGhostscript()
+        {
+            string applicationDirectory = System.IO.Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
+            MagickNET.SetGhostscriptDirectory(applicationDirectory);
         }
 
         private void ConvertPdf()
@@ -159,6 +185,13 @@ namespace FileConverter.ConversionJobs
         {
             image.Progress += this.Image_Progress;
 
+            if (image.HasAlpha && (this.isInputFilePdf || this.ConversionPreset.OutputType == OutputType.Jpg))
+            {
+                // Jpg doesn't support transparency and pdf pages are expected to be white, otherwise the background is black.
+                image.BackgroundColor = MagickColors.White;
+                image.Alpha(AlphaOption.Remove);
+            }
+
             if (!ignoreScale && this.ConversionPreset.IsRelevantSetting(ConversionPreset.ConversionSettingKeys.ImageScale))
             {
                 float scaleFactor = this.ConversionPreset.GetSettingsValue<float>(ConversionPreset.ConversionSettingKeys.ImageScale);
@@ -166,7 +199,9 @@ namespace FileConverter.ConversionJobs
                 {
                     Debug.Log($"Apply scale factor: {scaleFactor * 100}%.");
 
-                    image.Scale(new Percentage(scaleFactor * 100f));
+                    uint scaledWidth = (uint)Math.Max(1, Math.Round(image.Width * (double)scaleFactor));
+                    uint scaledHeight = (uint)Math.Max(1, Math.Round(image.Height * (double)scaleFactor));
+                    image.Scale(new MagickGeometry(scaledWidth, scaledHeight) { IgnoreAspectRatio = true });
                 }
             }
 
@@ -188,7 +223,7 @@ namespace FileConverter.ConversionJobs
                 bool clampSizeToPowerOf2 = this.ConversionPreset.GetSettingsValue<bool>(ConversionPreset.ConversionSettingKeys.ImageClampSizePowerOf2);
                 if (clampSizeToPowerOf2)
                 {
-                    uint referenceSize = System.Math.Min(image.Width, image.Height);
+                    uint referenceSize = System.Math.Max(image.Width, image.Height);
                     uint size = 2;
                     while (size * 2 <= referenceSize)
                     {

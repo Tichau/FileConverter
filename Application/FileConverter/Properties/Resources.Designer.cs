@@ -745,6 +745,60 @@ namespace FileConverter.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The video can't be compressed under {0} MB..
+        /// </summary>
+        public static string ErrorCantReachTargetSize {
+            get {
+                return ResourceManager.GetString("ErrorCantReachTargetSize", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Can't read the duration or the resolution of the video..
+        /// </summary>
+        public static string ErrorCantReadVideoInformation {
+            get {
+                return ResourceManager.GetString("ErrorCantReadVideoInformation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The maximum size of the preset is not a valid number..
+        /// </summary>
+        public static string ErrorInvalidTargetSize {
+            get {
+                return ResourceManager.GetString("ErrorInvalidTargetSize", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The video is too long to fit in {0} MB..
+        /// </summary>
+        public static string ErrorVideoTooLongForTargetSize {
+            get {
+                return ResourceManager.GetString("ErrorVideoTooLongForTargetSize", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Maximum size (MB) :.
+        /// </summary>
+        public static string VideoTargetSize {
+            get {
+                return ResourceManager.GetString("VideoTargetSize", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Compress the video to the best quality that fits in this size. The quality setting is ignored and the resolution is reduced if needed. 0 to disable..
+        /// </summary>
+        public static string VideoTargetSizeTooltip {
+            get {
+                return ResourceManager.GetString("VideoTargetSizeTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Frames per second :.
         /// </summary>
         public static string FramesPerSecond {

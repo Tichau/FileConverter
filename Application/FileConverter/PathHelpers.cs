@@ -13,10 +13,12 @@ namespace FileConverter
     {
         private static Regex driveLetterRegex = new Regex(@"[a-zA-Z]:\\");
         private static Regex cdaTrackNumberRegex = new Regex(@"[a-zA-Z]:\\Track([0-9]+)\.cda");
-        private static Regex pathRegex = new Regex(@"^(?:\\\\[^\\/:*?""<>|\r\n]+\\|[a-zA-Z]:\\)(?:[^\\/:*?""<>|\r\n]+\\)*[^\.\\/:*?""<>|\r\n][^\\/:*?""<>|\r\n]*$");
+        private static Regex pathRegex = new Regex(@"^(?:\\\\[^\\/:*?""<>|\r\n]+\\|[a-zA-Z]:\\)(?:[^\\/:*?""<>|\r\n]+\\)*(?!\.[^\.\\]*$)[^\\/:*?""<>|\r\n]+$");
         private static Regex filenameRegex = new Regex(@"[^\\]*", RegexOptions.RightToLeft);
         private static Regex directoryRegex = new Regex(@"^(?<drive>\\\\[^\\/:*?""""<>|\r\n]+\\|[A-Za-z]:\\)(?:(?<folders>[^\\]*)\\)*");
         private static Regex dateRegex = new Regex(@"\(d:(?<format>[^)]*)\)");
+
+        private static readonly HashSet<string> reservedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         public static bool IsPathDriveLetterValid(string path)
         {
@@ -95,19 +97,42 @@ namespace FileConverter
             }
         }
 
+        /// <summary>
+        /// Generate a path that doesn't exist and that has not already been returned by this method.
+        /// All the jobs are prepared before the first conversion, so checking the disk is not enough to avoid sharing a path between two jobs.
+        /// </summary>
         public static string GenerateUniquePath(string path, params string[] blacklist)
         {
             string baseExtension = System.IO.Path.GetExtension(path);
             string basePath = path.Substring(0, path.Length - baseExtension.Length);
             int index = 2;
-            while (System.IO.File.Exists(path) ||
-                (blacklist != null && System.Array.Exists(blacklist, match => match == path)))
+            lock (PathHelpers.reservedPaths)
             {
-                path = $"{basePath} ({index}){baseExtension}";
-                index++;
+                while (System.IO.File.Exists(path) ||
+                    PathHelpers.reservedPaths.Contains(path) ||
+                    (blacklist != null && System.Array.Exists(blacklist, match => match == path)))
+                {
+                    path = $"{basePath} ({index}){baseExtension}";
+                    index++;
+                }
+
+                PathHelpers.reservedPaths.Add(path);
             }
 
             return path;
+        }
+
+        private static string FormatDate(Match match)
+        {
+            try
+            {
+                return DateTime.Now.ToString(match.Groups["format"].Value).Replace('/', '-').Replace(':', '\'');
+            }
+            catch (FormatException)
+            {
+                // Keep the token: the path is then detected as invalid.
+                return match.Value;
+            }
         }
 
         public static bool CreateFolders(string filePath)
@@ -208,7 +233,7 @@ namespace FileConverter
             outputPath = outputPath.Replace("(n:i)", numberIndex.ToString());
             outputPath = outputPath.Replace("(n:c)", numberMax.ToString());
 
-            outputPath = dateRegex.Replace(outputPath, match => DateTime.Now.ToString(match.Groups["format"].Value).Replace('/', '-').Replace(':', '\''));
+            outputPath = dateRegex.Replace(outputPath, PathHelpers.FormatDate);
 
             outputPath += "." + outputExtension;
 

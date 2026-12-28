@@ -17,6 +17,8 @@ namespace FileConverter.Services
 
         void ConvertFilesAsync();
 
+        void CancelAll();
+
         void RegisterConversionJob(ConversionJob conversionJob);
     }
 }
