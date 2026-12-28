@@ -3,14 +3,10 @@
 namespace FileConverterExtension
 {
     using System.IO;
-    using System;
     using Microsoft.Win32;
 
     public static class PathHelpers
     {
-        private static RegistryKey fileConverterRegistryKey;
-        private static string fileConverterPath;
-
         public static string UserSettingsFilePath => Path.Combine(PathHelpers.GetUserDataFolderPath, "Settings.user.xml");
 
         public static string DefaultSettingsFilePath
@@ -27,33 +23,15 @@ namespace FileConverterExtension
             }
         }
 
-        public static RegistryKey FileConverterRegistryKey
+        // Read again each time: the explorer keeps this extension loaded during the upgrades, and they delete then create the registry key. A
+        // key kept open would stay the deleted one, without any value.
+        public static string FileConverterPath => PathHelpers.GetRegistryValue("Path");
+
+        public static string GetRegistryValue(string name)
         {
-            get
+            using (RegistryKey registryKey = Registry.CurrentUser.OpenSubKey(@"Software\FileConverter"))
             {
-                if (PathHelpers.fileConverterRegistryKey == null)
-                {
-                    PathHelpers.fileConverterRegistryKey = Registry.CurrentUser.OpenSubKey(@"Software\FileConverter");
-                    if (PathHelpers.fileConverterRegistryKey == null)
-                    {
-                        throw new Exception("Can't retrieve file converter registry entry.");
-                    }
-                }
-
-                return PathHelpers.fileConverterRegistryKey;
-            }
-        }
-
-        public static string FileConverterPath
-        {
-            get
-            {
-                if (string.IsNullOrEmpty(PathHelpers.fileConverterPath))
-                {
-                    PathHelpers.fileConverterPath = PathHelpers.FileConverterRegistryKey.GetValue("Path") as string;
-                }
-
-                return PathHelpers.fileConverterPath;
+                return registryKey?.GetValue(name) as string;
             }
         }
 

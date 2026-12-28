@@ -39,7 +39,7 @@ namespace FileConverter
                                                       {
                                                           Major = 2,
                                                           Minor = 4,
-                                                          Patch = 3,
+                                                          Patch = 4,
                                                       };
 
         private bool needToRunConversionThread;

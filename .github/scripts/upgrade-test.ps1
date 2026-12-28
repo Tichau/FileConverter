@@ -95,5 +95,17 @@ Measure-Conversion 'new' "$installFolder\FileConverter.exe" 'Video of 2s, mkv to
 Measure-Conversion 'new-without-copy' "$installFolder\FileConverter.exe" 'Video of 2s, mkv to mp4' 'ToMp4' "$env:RUNNER_TEMP\film.mkv" 1
 Show-Translation $products[0].DisplayVersion $installFolder
 
+# The explorer keeps the extension loaded during an upgrade, which deletes then creates the registry key: the menu must still find the
+# application. Use a copy, to not lock the installed file.
+Copy-Item "$installFolder\FileConverterExtension.dll" "$env:RUNNER_TEMP\LoadedExtension.dll"
+$paths = [Reflection.Assembly]::LoadFrom("$env:RUNNER_TEMP\LoadedExtension.dll").GetType('FileConverterExtension.PathHelpers')
+$paths::GetRegistryValue('DisplayPresetIcons') | Out-Null
+Remove-Item 'HKCU:\Software\FileConverter' -Recurse
+New-Item 'HKCU:\Software\FileConverter' | Out-Null
+foreach ($path in 'C:\Before\FileConverter.exe', "$installFolder\FileConverter.exe") {
+    Set-ItemProperty 'HKCU:\Software\FileConverter' 'Path' $path
+    if ($paths::FileConverterPath -ne $path) { throw "The loaded extension uses '$($paths::FileConverterPath)' instead of '$path' after an upgrade." }
+}
+
 Start-Process msiexec -ArgumentList "/x `"$new`" /qn /norestart" -Wait
 if (Test-Path "$installFolder\FileConverter.exe") { throw 'The application is still there after the uninstallation.' }

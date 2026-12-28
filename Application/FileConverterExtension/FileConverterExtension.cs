@@ -46,7 +46,7 @@ namespace FileConverterExtension
         {
             get
             {
-                string displayPresetIcons = PathHelpers.FileConverterRegistryKey.GetValue("DisplayPresetIcons") as string;
+                string displayPresetIcons = PathHelpers.GetRegistryValue("DisplayPresetIcons");
                 if (displayPresetIcons == null)
                 {
                     return false;

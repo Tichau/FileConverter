@@ -1,5 +1,9 @@
 # Change Log
 
+## Version 2.4.4
+
+- Fixes: The presets of the context menu did nothing after an upgrade, until Windows Explorer was restarted. Restart Windows (or Windows Explorer) once after the installation of this version, because the previous one is still loaded.
+
 ## Version 2.4.3
 
 - Fixes: Nothing happened when starting a conversion while another File Converter had been open for more than a day.
