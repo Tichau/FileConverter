@@ -40,6 +40,6 @@
       <SuppressRegistry>true</SuppressRegistry>
     </HarvestDirectory>
   </ItemGroup>
-  <!-- congigure the project to sign the installer. Comment this line to produce an unsigned installer. -->
-  <Import Project=".\Installer.sign" Condition=" '$(Configuration)' == 'Release' " />
+  <!-- congigure the project to sign the installer. The installer is unsigned when Installer.sign does not exist. -->
+  <Import Project=".\Installer.sign" Condition=" '$(Configuration)' == 'Release' And Exists('.\Installer.sign') " />
 </Project>

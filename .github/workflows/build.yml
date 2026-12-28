@@ -1,0 +1,32 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Visual Studio 2022 and the .NET Framework 4.8 targeting pack are preinstalled on this image.
+    runs-on: windows-2022
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: microsoft/setup-msbuild@v3
+
+      - name: Restore
+        run: msbuild FileConverter.sln -t:Restore -p:Configuration=Release -p:Platform=x64 -v:minimal
+
+      - name: Build
+        run: msbuild FileConverter.sln -p:Configuration=Release -p:Platform=x64 -v:minimal
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: FileConverter-setup
+          path: Installer/bin/x64/Release/**/*.msi
+          if-no-files-found: error
