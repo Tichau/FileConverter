@@ -15,7 +15,7 @@ namespace FileConverter.ConversionJobs
     using FileConverter.Diagnostics;
 
     /// <summary>
-    /// The conversion of one file: finds the output paths, runs the converter, then takes care of the files.
+    /// The conversion of one file, or the merge of several ones: finds the output paths, runs the converter, then takes care of the files.
     /// </summary>
     public sealed class ConversionJob : ObservableObject, IConversionProgress
     {
@@ -24,6 +24,7 @@ namespace FileConverter.ConversionJobs
 
         private readonly IConverter converter;
         private readonly string initialInputPath;
+        private readonly string[] otherInputPaths = Array.Empty<string>();
         private readonly RelayCommand cancelCommand;
         private readonly CancellationTokenSource cancellation = new CancellationTokenSource();
         private readonly SynchronizationContext synchronizationContext = SynchronizationContext.Current;
@@ -64,25 +65,47 @@ namespace FileConverter.ConversionJobs
         }
 
         public ConversionJob(ConversionPreset conversionPreset, string inputFilePath, IConverter converter)
+            : this(conversionPreset, new[] { inputFilePath }, converter)
+        {
+        }
+
+        /// <param name="conversionPreset">The preset.</param>
+        /// <param name="inputFilePaths">The files to merge, in their final order. The first one gives its name to the output file.</param>
+        /// <param name="converter">The converter.</param>
+        public ConversionJob(ConversionPreset conversionPreset, IReadOnlyList<string> inputFilePaths, IConverter converter)
         {
             ArgumentNullException.ThrowIfNull(conversionPreset);
             ArgumentNullException.ThrowIfNull(converter);
-            ArgumentException.ThrowIfNullOrEmpty(inputFilePath);
+            foreach (string path in inputFilePaths)
+            {
+                ArgumentException.ThrowIfNullOrEmpty(path);
+            }
+
+            if (inputFilePaths.Count > 1 && !conversionPreset.MergesInputFiles)
+            {
+                throw new ArgumentException("This preset converts a single file.", nameof(inputFilePaths));
+            }
 
             this.ConversionPreset = conversionPreset;
             this.converter = converter;
-            this.initialInputPath = inputFilePath;
-            this.InputFilePath = inputFilePath;
+            this.initialInputPath = inputFilePaths[0];
+            this.InputFilePath = this.initialInputPath;
+            this.otherInputPaths = inputFilePaths.Skip(1).ToArray();
             this.cancelCommand = new RelayCommand(this.Cancel, this.CanCancel);
             this.userState = Properties.Resources.ConversionStateInQueue;
 
             // Known before the preparation, that can already read the drive while the queue looks for other jobs to start.
-            this.UsesCdDrive = PathHelpers.IsOnCDDrive(inputFilePath);
+            this.UsesCdDrive = inputFilePaths.Any(PathHelpers.IsOnCDDrive);
         }
 
         public ConversionPreset ConversionPreset { get; }
 
         public string InputFilePath { get; private set; }
+
+        /// <summary>
+        /// Gets the text displayed to identify the input: the path of the file, or the names of the merged files.
+        /// </summary>
+        public string InputDescription => this.IsMerge ? string.Join(", ", this.otherInputPaths.Prepend(this.initialInputPath).Select(Path.GetFileName)) : this.InputFilePath;
 
         /// <summary>
         /// Gets the output file being created. Until it is known, the input file identifies the job.
@@ -190,8 +213,7 @@ namespace FileConverter.ConversionJobs
             this.UserState = Properties.Resources.ConversionStatePrepareConversion;
             try
             {
-                string category = Formats.GetCategory(Formats.GetExtension(this.initialInputPath));
-                if (!Formats.IsCompatible(this.ConversionPreset.OutputType, category))
+                if (!this.otherInputPaths.Prepend(this.initialInputPath).All(path => Formats.IsCompatible(this.ConversionPreset.OutputType, Formats.GetCategory(Formats.GetExtension(path)))))
                 {
                     throw new ConversionException(Properties.Resources.ErrorInputTypeIncompatibleWithOutputType);
                 }
@@ -232,7 +254,7 @@ namespace FileConverter.ConversionJobs
             try
             {
                 string[] temporaryPaths = Array.ConvertAll(this.outputFilePaths, this.GetTemporaryPath);
-                this.converter.Convert(new ConversionContext(this.InputFilePath, temporaryPaths, this, this.cancellation.Token));
+                this.converter.Convert(new ConversionContext(this.otherInputPaths.Prepend(this.InputFilePath).ToArray(), temporaryPaths, this, this.cancellation.Token));
                 this.cancellation.Token.ThrowIfCancellationRequested();
                 this.MoveOutputFiles(temporaryPaths);
             }
@@ -319,6 +341,8 @@ namespace FileConverter.ConversionJobs
 
         void IConversionProgress.ReleaseCdDrive() => this.UsesCdDrive = false;
 
+        private bool IsMerge => this.ConversionPreset?.MergesInputFiles == true;
+
         private bool CanCancel() => this.State == ConversionState.InProgress && !this.isFinishing && this.converter.CanCancel;
 
         /// <summary>
@@ -390,7 +414,8 @@ namespace FileConverter.ConversionJobs
             }
 
             // If the input file will be moved or deleted, change its name in order to keep the output name intact.
-            if (path == this.InputFilePath && this.ConversionPreset.InputPostConversionAction != InputPostConversionAction.None)
+            // Not for a merge: its result is another document, that should not look like one of the merged files.
+            if (!this.IsMerge && path == this.InputFilePath && this.ConversionPreset.InputPostConversionAction != InputPostConversionAction.None)
             {
                 string extension = Path.GetExtension(this.InputFilePath);
                 string temporaryPath = PathHelpers.ReserveUniquePath(Path.ChangeExtension(this.InputFilePath, null) + "_TEMP" + extension);
@@ -495,31 +520,40 @@ namespace FileConverter.ConversionJobs
                 action = InputPostConversionAction.None;
             }
 
+            this.ApplyPostConversionAction(action, this.InputFilePath, this.initialInputPath);
+            foreach (string path in this.otherInputPaths)
+            {
+                this.ApplyPostConversionAction(action, path, path);
+            }
+
+            this.RestoreInputFileName();
+        }
+
+        private void ApplyPostConversionAction(InputPostConversionAction action, string path, string initialPath)
+        {
             try
             {
                 switch (action)
                 {
                     case InputPostConversionAction.MoveInArchiveFolder:
-                        string archiveFolder = Path.Combine(Path.GetDirectoryName(this.initialInputPath), this.ConversionPreset.ConversionArchiveFolderName);
+                        string archiveFolder = Path.Combine(Path.GetDirectoryName(initialPath), this.ConversionPreset.ConversionArchiveFolderName);
                         Directory.CreateDirectory(archiveFolder);
-                        string archivePath = PathHelpers.GenerateUniquePath(Path.Combine(archiveFolder, Path.GetFileName(this.initialInputPath)));
-                        File.Move(this.InputFilePath, archivePath);
+                        string archivePath = PathHelpers.GenerateUniquePath(Path.Combine(archiveFolder, Path.GetFileName(initialPath)));
+                        File.Move(path, archivePath);
                         Debug.Log($"Input file moved in archive folder: '{archivePath}'");
                         return;
 
                     case InputPostConversionAction.Delete:
-                        File.Delete(this.InputFilePath);
-                        Debug.Log($"Input file deleted: '{this.initialInputPath}'");
+                        File.Delete(path);
+                        Debug.Log($"Input file deleted: '{initialPath}'");
                         return;
                 }
             }
             catch (Exception exception)
             {
                 // The conversion is done, but the input file is probably locked or read-only.
-                Debug.Log($"Can't move or delete the input file '{this.InputFilePath}': {exception}.");
+                Debug.Log($"Can't move or delete the input file '{path}': {exception}.");
             }
-
-            this.RestoreInputFileName();
         }
 
         /// <summary>
@@ -548,6 +582,12 @@ namespace FileConverter.ConversionJobs
 
         private void CopyInputTimestamps()
         {
+            if (this.IsMerge)
+            {
+                // This is a new document.
+                return;
+            }
+
             try
             {
                 FileInfo input = new FileInfo(this.InputFilePath);

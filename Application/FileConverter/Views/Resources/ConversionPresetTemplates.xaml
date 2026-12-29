@@ -638,6 +638,19 @@
         </Grid>
     </DataTemplate>
 
+    <DataTemplate x:Key="PdfSettingsDataTemplate" DataType="{x:Type fileConverter:ConversionPreset}">
+        <DockPanel ToolTip="{x:Static project:Resources.PdfMergeTooltip}">
+            <Label DockPanel.Dock="Left" Content="{x:Static project:Resources.PdfMergeTitle}" VerticalAlignment="Top" />
+            <StackPanel>
+                <RadioButton Content="{x:Static project:Resources.PdfMergeOffOption}" Margin="5" IsChecked="{Binding Settings, ConverterParameter=PdfMerge|Off, Converter={StaticResource ConversionSettingsEquals}, Mode=TwoWay}" />
+                <RadioButton Content="{x:Static project:Resources.PdfMergeNoBlankPageOption}" Margin="5" IsChecked="{Binding Settings, ConverterParameter=PdfMerge|NoBlankPage, Converter={StaticResource ConversionSettingsEquals}, Mode=TwoWay}" />
+                <RadioButton Content="{x:Static project:Resources.PdfMergeMultipleOf2Option}" Margin="5" IsChecked="{Binding Settings, ConverterParameter=PdfMerge|MultipleOf2, Converter={StaticResource ConversionSettingsEquals}, Mode=TwoWay}" />
+                <RadioButton Content="{x:Static project:Resources.PdfMergeMultipleOf4Option}" Margin="5" IsChecked="{Binding Settings, ConverterParameter=PdfMerge|MultipleOf4, Converter={StaticResource ConversionSettingsEquals}, Mode=TwoWay}" />
+                <RadioButton Content="{x:Static project:Resources.PdfMergeMultipleOf8Option}" Margin="5" IsChecked="{Binding Settings, ConverterParameter=PdfMerge|MultipleOf8, Converter={StaticResource ConversionSettingsEquals}, Mode=TwoWay}" />
+            </StackPanel>
+        </DockPanel>
+    </DataTemplate>
+
     <Style x:Key="OutputTypeSelectorStyle" TargetType="{x:Type ContentControl}">
         <Setter Property="ContentTemplate" Value="{StaticResource EmptyDataTemplate}"/>
         <Style.Triggers>
@@ -673,6 +686,9 @@
             </DataTrigger>
             <DataTrigger Binding="{Binding OutputType}" Value="Ogv">
                 <Setter Property="ContentTemplate" Value="{StaticResource OgvSettingsDataTemplate}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding OutputType}" Value="Pdf">
+                <Setter Property="ContentTemplate" Value="{StaticResource PdfSettingsDataTemplate}"/>
             </DataTrigger>
             <DataTrigger Binding="{Binding OutputType}" Value="Png">
                 <Setter Property="ContentTemplate" Value="{StaticResource PngSettingsDataTemplate}"/>

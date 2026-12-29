@@ -99,9 +99,9 @@
 
             <StackPanel Grid.Column="1" Margin="14,0,20,0" VerticalAlignment="Center">
                 <TextBlock Text="{Binding OutputFilePath, Converter={StaticResource PathToFileName}}" ToolTip="{Binding OutputFilePath}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                <TextBlock Style="{StaticResource SecondaryText}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding InputFilePath}">
+                <TextBlock Style="{StaticResource SecondaryText}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding InputDescription, Mode=OneWay}">
                     <Run Text="{x:Static project:Resources.ConvertedFrom}" />
-                    <Run Text="{Binding InputFilePath, Mode=OneWay}" />
+                    <Run Text="{Binding InputDescription, Mode=OneWay}" />
                 </TextBlock>
                 <TextBlock Style="{StaticResource ErrorText}" Margin="0,6,0,0" Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
             </StackPanel>

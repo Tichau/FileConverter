@@ -700,6 +700,30 @@
         <InputPostConversionAction>None</InputPostConversionAction>
         <OutputFileNameTemplate>(p)(f)</OutputFileNameTemplate>
     </ConversionPreset>
+    <ConversionPreset Name="Merge Pdf/Without blank pages" OutputType="Pdf" IsDefaultSettings="true">
+        <InputTypes>pdf</InputTypes>
+        <InputPostConversionAction>None</InputPostConversionAction>
+        <Settings Key="PdfMerge" Value="NoBlankPage" />
+        <OutputFileNameTemplate>(p)(f) (merged)</OutputFileNameTemplate>
+    </ConversionPreset>
+    <ConversionPreset Name="Merge Pdf/New sheet (2 per sheet)" OutputType="Pdf" IsDefaultSettings="true">
+        <InputTypes>pdf</InputTypes>
+        <InputPostConversionAction>None</InputPostConversionAction>
+        <Settings Key="PdfMerge" Value="MultipleOf2" />
+        <OutputFileNameTemplate>(p)(f) (merged)</OutputFileNameTemplate>
+    </ConversionPreset>
+    <ConversionPreset Name="Merge Pdf/New sheet (4 per sheet)" OutputType="Pdf" IsDefaultSettings="true">
+        <InputTypes>pdf</InputTypes>
+        <InputPostConversionAction>None</InputPostConversionAction>
+        <Settings Key="PdfMerge" Value="MultipleOf4" />
+        <OutputFileNameTemplate>(p)(f) (merged)</OutputFileNameTemplate>
+    </ConversionPreset>
+    <ConversionPreset Name="Merge Pdf/New sheet (8 per sheet)" OutputType="Pdf" IsDefaultSettings="true">
+        <InputTypes>pdf</InputTypes>
+        <InputPostConversionAction>None</InputPostConversionAction>
+        <Settings Key="PdfMerge" Value="MultipleOf8" />
+        <OutputFileNameTemplate>(p)(f) (merged)</OutputFileNameTemplate>
+    </ConversionPreset>
     <ConversionPreset Name="Scale 75%/To Mkv" OutputType="Mkv" IsDefaultSettings="true">
         <InputTypes>gif</InputTypes>
         <InputTypes>3gp</InputTypes>

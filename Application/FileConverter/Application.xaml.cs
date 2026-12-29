@@ -479,11 +479,8 @@ namespace FileConverter
                 Debug.Log($"Create jobs for conversion preset: '{conversionPreset.FullName}'");
                 try
                 {
-                    for (int index = 0; index < filePaths.Count; index++)
+                    foreach (ConversionJob conversionJob in ConversionJobFactory.Create(conversionPreset, filePaths, converterFactory))
                     {
-                        string inputFilePath = filePaths[index];
-                        ConversionJob conversionJob = new ConversionJob(conversionPreset, inputFilePath, converterFactory.Create(conversionPreset, inputFilePath));
-
                         conversionService.RegisterConversionJob(conversionJob);
                     }
                 }

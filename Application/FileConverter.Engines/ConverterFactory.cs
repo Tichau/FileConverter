@@ -37,6 +37,11 @@ namespace FileConverter.Engines
 
         public IConverter Create(ConversionPreset preset, string inputPath)
         {
+            if (preset.MergesInputFiles)
+            {
+                return new PdfMerger(preset);
+            }
+
             string extension = Formats.GetExtension(inputPath);
             if (extension == "cda")
             {

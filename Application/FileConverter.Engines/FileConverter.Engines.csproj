@@ -9,6 +9,10 @@
   <ItemGroup>
     <ProjectReference Include="..\FileConverter.Core\FileConverter.Core.csproj" />
     <PackageReference Include="Magick.NET-Q16-AnyCPU" Version="15.1.2" />
+    <!-- Exactly this version: the next ones are not under the MIT license anymore. -->
+    <PackageReference Include="PDFsharp" Version="[6.2.4]" />
+    <!-- Used by PDFsharp, that asks for a version with known vulnerabilities. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
     <None Include="..\..\Middleware\ffmpeg\ffmpeg.exe;..\..\Middleware\gs\gsdll64.dll;..\..\Middleware\gs\gswin64c.exe" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="FileConverter.Tests" />
   </ItemGroup>

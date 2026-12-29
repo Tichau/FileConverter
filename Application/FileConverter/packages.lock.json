@@ -41,6 +41,22 @@
         "resolved": "11.0.1",
         "contentHash": "mvuQFlzKlwR+g6igrL1So6G1IpOCDwbAHe46fMoynN1nE9G9QS8v6AZYiefkUYS0wq91kr69AgMufn0MuvvDig=="
       },
+      "Microsoft.Extensions.Logging.Abstractions": {
+        "type": "Transitive",
+        "resolved": "8.0.3",
+        "contentHash": "dL0QGToTxggRLMYY4ZYX5AMwBb+byQBd/5dMiZE07Nv73o6I5Are3C7eQTh7K2+A4ct0PVISSr7TZANbiNb2yQ==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "8.0.2"
+        }
+      },
+      "PDFsharp": {
+        "type": "Transitive",
+        "resolved": "6.2.4",
+        "contentHash": "GhTr9F1uOYXHCIEOB5PXIgqn5a8WLsJL2m0eewTA0IvY1j6N4HGXHKKmEyB90/N6vrjmYamf41V9zbmdW2HY3g==",
+        "dependencies": {
+          "Microsoft.Extensions.Logging.Abstractions": "8.0.3"
+        }
+      },
       "fileconverter.core": {
         "type": "Project",
         "dependencies": {
@@ -51,7 +67,8 @@
         "type": "Project",
         "dependencies": {
           "FileConverter.Core": "[2.5.0, )",
-          "Magick.NET-Q16-AnyCPU": "[15.1.2, )"
+          "Magick.NET-Q16-AnyCPU": "[15.1.2, )",
+          "PDFsharp": "[6.2.4, 6.2.4]"
         }
       }
     },

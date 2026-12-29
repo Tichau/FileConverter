@@ -28,6 +28,7 @@ Set-UserSettings 1 @(
     Preset 'LowQuality' 'Mp4' 'mkv' 'None' @{ VideoQuality = '20' }
     Preset 'Quarter' 'Webp' 'jpg' 'None' @{ ImageScale = '0.25'; ImageQuality = '80' }
     Preset 'Dpi' 'Jpg' 'pdf' 'None' @{ DocumentDpi = '300' }
+    Preset 'Merge' 'Pdf' 'pdf' 'None' @{ PdfMerge = 'MultipleOf8' }
     Preset 'DpiTooHigh' 'Jpg' 'pdf' 'None' @{ DocumentDpi = '3000' }
     Preset 'DpiScale' 'Jpg' 'pdf' 'None' @{ DocumentDpi = '300'; ImageScale = '0.5' }
     Preset 'Archive' 'Gif' 'mp4' 'MoveInArchiveFolder' @{}
@@ -125,6 +126,8 @@ $dpiTooHigh = Convert-File 'DpiTooHigh' 'dpi-high.pdf'
 $dpi = Convert-File 'Dpi' 'dpi.pdf'
 $dpiScale = Convert-File 'DpiScale' 'dpi-scale.pdf'
 $manyPages = Convert-File 'ToPng' 'pages é.pdf'
+foreach ($number in 2, 10) { & "$middleware\gs\gswin64c.exe" -q -sDEVICE=pdfwrite -o "$dir\merge $number.pdf" "$dir\pages.ps" }
+$merge = Convert-File 'Merge' 'merge 10.pdf', 'merge 2.pdf'
 $jobs = foreach ($type in $formats.Keys) { @{ Type = $type; Process = Convert-File "To$type" $formats[$type] } }
 
 $errors = @()
@@ -144,6 +147,10 @@ foreach ($job in $jobs) {
 foreach ($process in $encoded, $truncated, $photo, $dpi, $dpiScale, $dpiTooHigh + $videos.Process) { if (-not $process.WaitForExit(60000)) { $errors += "This conversion failed: $($process.StartInfo.Arguments)" } }
 Show-Step 'small conversions'
 if (-not $manyPages.WaitForExit(60000)) { $errors += 'Conversion of a document with many pages failed.' }
+if (-not $merge.WaitForExit(30000)) { $errors += 'The merge of documents failed.' }
+# 22 pages in each document, and 2 blank ones between them. The name comes from the first document.
+$mergedPages = @(& "$middleware\gs\gswin64c.exe" -q -sDEVICE=bbox -dNOPAUSE -dBATCH "$dir\merge 2 (2).pdf" 2>&1 | Select-String '%%BoundingBox').Count
+if ($mergedPages -ne 46) { $errors += "The merged document has $mergedPages pages instead of 46." }
 if (-not $archive.WaitForExit(10000)) { $errors += 'Conversion to gif with archive failed or is stuck.' }
 if (-not (Get-ChildItem $dir -Recurse -Filter archive.mp4 | Where-Object DirectoryName -ne $dir)) { $errors += 'archive.mp4 was not archived.' }
 if (-not $closed.WaitForExit(60000)) { $errors += 'The application is still running after its window has been closed.' }
@@ -158,7 +165,7 @@ if ($locked.HasExited) { $errors += 'The application crashed with a locked file.
 if ($damaged.HasExited) { $errors += 'The application crashed with a damaged document.' }
 if ($fail.HasExited) { $errors += 'The conversion that should fail did not.' }
 Show-Step 'failures'
-$long, $wav, $fail, $archive, $damaged, $same, $readonly, $locked, $closed, $manyPages, $encoded, $truncated, $photo, $dpi, $dpiScale, $dpiTooHigh + $videos.Process + $jobs.Process | Where-Object { -not $_.HasExited } |
+$long, $wav, $fail, $archive, $damaged, $same, $readonly, $locked, $closed, $manyPages, $merge, $encoded, $truncated, $photo, $dpi, $dpiScale, $dpiTooHigh + $videos.Process + $jobs.Process | Where-Object { -not $_.HasExited } |
     Stop-Process -Force -PassThru | ForEach-Object { $_.WaitForExit() } # Their logs can only be read once they are closed.
 Get-Process ffmpeg -ErrorAction SilentlyContinue | Where-Object Path -like "$bin*" | Stop-Process -Force
 $lock.Close()

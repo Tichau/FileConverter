@@ -82,6 +82,9 @@ And thanks to dlemstra for the C# wrapper of this software. [Github link](https:
 **Ghostscript** (10.08.1) as pdf edition software.
 Thanks to ghostscript devs. [Download link](https://www.ghostscript.com/download/gsdnld.html)
 
+**PDFsharp** (v6.2.4) to merge pdf documents.
+Thanks to empira for this library. [GitHub link](https://github.com/empira/PDFsharp)
+
 **SharpShell** to easily create windows context menu extensions.
 Thanks to Dave Kerr for his work on SharpShell. [GitHub link](https://github.com/dwmkerr/sharpshell)
 

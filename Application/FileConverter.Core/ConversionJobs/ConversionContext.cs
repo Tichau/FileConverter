@@ -37,19 +37,29 @@ namespace FileConverter.ConversionJobs
     }
 
     /// <summary>
-    /// What a converter needs to convert one file.
+    /// What a converter needs to convert one file, or to merge several ones.
     /// </summary>
     public sealed class ConversionContext
     {
         public ConversionContext(string inputPath, IReadOnlyList<string> outputPaths, IConversionProgress progress, CancellationToken cancellationToken)
+            : this(new[] { inputPath }, outputPaths, progress, cancellationToken)
         {
-            this.InputPath = inputPath;
+        }
+
+        public ConversionContext(IReadOnlyList<string> inputPaths, IReadOnlyList<string> outputPaths, IConversionProgress progress, CancellationToken cancellationToken)
+        {
+            this.InputPaths = inputPaths;
             this.OutputPaths = outputPaths;
             this.Progress = progress;
             this.CancellationToken = cancellationToken;
         }
 
-        public string InputPath { get; }
+        public string InputPath => this.InputPaths[0];
+
+        /// <summary>
+        /// Gets the files to merge, in their final order. There is only one for the other conversions.
+        /// </summary>
+        public IReadOnlyList<string> InputPaths { get; }
 
         public IReadOnlyList<string> OutputPaths { get; }
 

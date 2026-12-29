@@ -301,6 +301,45 @@ use maj for uppercase version</value>
   <data name="Save" xml:space="preserve">
     <value>Save</value>
   </data>
+  <data name="PdfMergeTitle" xml:space="preserve">
+    <value>Merge PDF :</value>
+  </data>
+  <data name="PdfMergeTooltip" xml:space="preserve">
+    <value>Merge the selected PDF files into a single one, sorted by name. Blank pages can be added at the end of each file, so that the next one is printed on a new sheet. For example, 8 pages per sheet are 4 pages on each side. These presets only accept PDF files, and never delete the original ones.</value>
+  </data>
+  <data name="PdfMergeOffOption" xml:space="preserve">
+    <value>No, convert each file separately</value>
+  </data>
+  <data name="PdfMergeNoBlankPageOption" xml:space="preserve">
+    <value>Yes, without blank pages</value>
+  </data>
+  <data name="PdfMergeMultipleOf2Option" xml:space="preserve">
+    <value>Yes, new sheet per file (2 pages per sheet)</value>
+  </data>
+  <data name="PdfMergeMultipleOf4Option" xml:space="preserve">
+    <value>Yes, new sheet per file (4 pages per sheet)</value>
+  </data>
+  <data name="PdfMergeMultipleOf8Option" xml:space="preserve">
+    <value>Yes, new sheet per file (8 pages per sheet)</value>
+  </data>
+  <data name="ErrorMergeNeedsSeveralFiles" xml:space="preserve">
+    <value>Select at least two PDF files to merge them.</value>
+  </data>
+  <data name="ErrorMergeOnlyPdf" xml:space="preserve">
+    <value>Only PDF files can be merged, '{0}' is not one.</value>
+  </data>
+  <data name="ErrorPdfProtected" xml:space="preserve">
+    <value>'{0}' is protected by a password. Remove the password to merge this file.</value>
+  </data>
+  <data name="ErrorPdfRestricted" xml:space="preserve">
+    <value>The author of '{0}' doesn't allow it to be merged.</value>
+  </data>
+  <data name="ErrorPdfHiddenLayers" xml:space="preserve">
+    <value>'{0}' has hidden layers, that would become visible in the merged file.</value>
+  </data>
+  <data name="ErrorPdfUnreadable" xml:space="preserve">
+    <value>'{0}' can't be read, it is probably damaged. Nothing has been merged.</value>
+  </data>
   <data name="DocumentDpi" xml:space="preserve">
     <value>PDF DPI :</value>
   </data>

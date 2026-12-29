@@ -242,6 +242,12 @@ namespace FileConverter
             }
         }
 
+        /// <summary>
+        /// Gets a value indicating whether all the input files are converted to a single one.
+        /// </summary>
+        [XmlIgnore]
+        public bool MergesInputFiles => this.OutputType == OutputType.Pdf && this.GetSettingsValue<PdfMergeMode>(ConversionSettingKeys.PdfMerge) != PdfMergeMode.Off;
+
         [XmlIgnore]
         public IConversionSettings Settings
         {
@@ -285,6 +291,12 @@ namespace FileConverter
             for (int index = 0; index < settingsToRemove.Count; index++)
             {
                 this.settings.Remove(settingsToRemove[index]);
+            }
+
+            // Only when the preset is saved, so that trying this option doesn't lose the input types chosen by the user.
+            if (this.MergesInputFiles)
+            {
+                this.InputTypes = new List<string> { "pdf" };
             }
         }
 
@@ -559,6 +571,7 @@ namespace FileConverter
 
                 // Documents
                 case OutputType.Pdf:
+                    this.InitializeSettingsValue(ConversionPreset.ConversionSettingKeys.PdfMerge, PdfMergeMode.Off.ToString());
                     break;
 
                 default:
@@ -624,6 +637,7 @@ namespace FileConverter
             public const string ImageClampSizePowerOf2 = "ImageClampSizePowerOf2";
             public const string ImageMaximumSize = "ImageMaximumSize";
             public const string DocumentDpi = "DocumentDpi";
+            public const string PdfMerge = "PdfMerge";
             public const string VideoQuality = "VideoQuality";
             public const string VideoEncodingSpeed = "VideoEncodingSpeed";
             public const string VideoScale = "VideoScale";

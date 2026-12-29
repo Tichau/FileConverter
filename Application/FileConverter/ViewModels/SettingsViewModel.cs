@@ -600,6 +600,9 @@ namespace FileConverter.ViewModels
                 return;
             }
 
+            // The save changes the input types of the presets that merge files.
+            this.OnPropertyChanged(nameof(this.InputCategories));
+
             this.SaveStatus = Properties.Resources.SettingsSaved;
             this.saveStatusTimer.Start();
         }

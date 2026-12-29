@@ -1310,6 +1310,123 @@ namespace FileConverter.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Merge PDF :.
+        /// </summary>
+        public static string PdfMergeTitle {
+            get {
+                return ResourceManager.GetString("PdfMergeTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Merge the selected PDF files into a single one, sorted by name. Blank pages can be added at the end of each file, so that the next one is printed on a new sheet. For example, 8 pages per sheet are 4 pages on each side. These presets only accept PDF files, and never delete the original ones..
+        /// </summary>
+        public static string PdfMergeTooltip {
+            get {
+                return ResourceManager.GetString("PdfMergeTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No, convert each file separately.
+        /// </summary>
+        public static string PdfMergeOffOption {
+            get {
+                return ResourceManager.GetString("PdfMergeOffOption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yes, without blank pages.
+        /// </summary>
+        public static string PdfMergeNoBlankPageOption {
+            get {
+                return ResourceManager.GetString("PdfMergeNoBlankPageOption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yes, new sheet per file (2 pages per sheet).
+        /// </summary>
+        public static string PdfMergeMultipleOf2Option {
+            get {
+                return ResourceManager.GetString("PdfMergeMultipleOf2Option", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yes, new sheet per file (4 pages per sheet).
+        /// </summary>
+        public static string PdfMergeMultipleOf4Option {
+            get {
+                return ResourceManager.GetString("PdfMergeMultipleOf4Option", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Yes, new sheet per file (8 pages per sheet).
+        /// </summary>
+        public static string PdfMergeMultipleOf8Option {
+            get {
+                return ResourceManager.GetString("PdfMergeMultipleOf8Option", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select at least two PDF files to merge them..
+        /// </summary>
+        public static string ErrorMergeNeedsSeveralFiles {
+            get {
+                return ResourceManager.GetString("ErrorMergeNeedsSeveralFiles", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only PDF files can be merged, '{0}' is not one..
+        /// </summary>
+        public static string ErrorMergeOnlyPdf {
+            get {
+                return ResourceManager.GetString("ErrorMergeOnlyPdf", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to '{0}' is protected by a password. Remove the password to merge this file..
+        /// </summary>
+        public static string ErrorPdfProtected {
+            get {
+                return ResourceManager.GetString("ErrorPdfProtected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The author of '{0}' doesn't allow it to be merged..
+        /// </summary>
+        public static string ErrorPdfRestricted {
+            get {
+                return ResourceManager.GetString("ErrorPdfRestricted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to '{0}' has hidden layers, that would become visible in the merged file..
+        /// </summary>
+        public static string ErrorPdfHiddenLayers {
+            get {
+                return ResourceManager.GetString("ErrorPdfHiddenLayers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to '{0}' can't be read, it is probably damaged. Nothing has been merged..
+        /// </summary>
+        public static string ErrorPdfUnreadable {
+            get {
+                return ResourceManager.GetString("ErrorPdfUnreadable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to PDF DPI :.
         /// </summary>
         public static string DocumentDpi {

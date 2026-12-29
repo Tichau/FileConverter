@@ -1,5 +1,9 @@
 # Change Log
 
+## Next version
+
+- New: Merge pdf files, with the presets of the "Merge Pdf" folder. Blank pages can be added after each file, so that the next one is printed on a new sheet (2, 4 or 8 pages per sheet). The bookmarks, the attachments and the links between the pages are not kept, so the original files are never deleted.
+
 ## Version 2.5
 
 This version requires Windows 10 or later. Use File Converter 2.4.4 on Windows 7 and 8.1.
