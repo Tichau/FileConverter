@@ -1,4 +1,4 @@
-﻿// <copyright file="Application.xaml.cs" company="AAllard">License: http://www.gnu.org/licenses/gpl.html GPL version 3.</copyright>
+// <copyright file="Application.xaml.cs" company="AAllard">License: http://www.gnu.org/licenses/gpl.html GPL version 3.</copyright>
 
 /*  File Converter - This program allow you to convert file format to another.
     Copyright (C) 2026 Adrien Allard
@@ -17,8 +17,10 @@ namespace FileConverter
 {
     using System;
     using System.Collections.Generic;
+    using System.Collections.Specialized;
     using System.Diagnostics;
     using System.IO;
+    using System.Linq;
     using System.Runtime.InteropServices;
     using System.Security.Principal;
     using System.Threading;
@@ -27,6 +29,7 @@ namespace FileConverter
     using CommunityToolkit.Mvvm.DependencyInjection;
 
     using FileConverter.ConversionJobs;
+    using FileConverter.Engines;
     using FileConverter.Services;
     using FileConverter.ViewModels;
     using FileConverter.Views;
@@ -79,7 +82,9 @@ namespace FileConverter
 
             // Redirect standard output to the parent process in case the application is launch from command line.
             AttachConsole(ATTACH_PARENT_PROCESS);
-            
+
+            Debug.ErrorDisplayer = message => MessageBox.Show(message, FileConverter.Properties.Resources.Error, MessageBoxButton.OK, MessageBoxImage.Error);
+
             this.RegisterServices();
 
             this.Initialize();
@@ -179,6 +184,37 @@ namespace FileConverter
             this.Shutdown();
         }
 
+        private static bool Confirm(string question)
+        {
+            return MessageBox.Show(question, FileConverter.Properties.Resources.Error, MessageBoxButton.YesNo, MessageBoxImage.Error) == MessageBoxResult.Yes;
+        }
+
+        private static void CopyInClipboard(IEnumerable<string> paths)
+        {
+            StringCollection files = new StringCollection();
+            files.AddRange(paths.ToArray());
+            if (files.Count == 0)
+            {
+                return;
+            }
+
+            Thread thread = new Thread(() =>
+            {
+                try
+                {
+                    Clipboard.SetFileDropList(files);
+                }
+                catch (Exception exception)
+                {
+                    // Probably used by another application.
+                    Debug.Log($"Can't copy files to clipboard: {exception}.");
+                }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+        }
+
         private static Version GetVersion()
         {
             System.Version version = typeof(Application).Assembly.GetName().Version;
@@ -211,8 +247,17 @@ namespace FileConverter
 
             services
               .AddSingleton<INavigationService, NavigationService>()
-              .AddSingleton<IConversionService, ConversionService>()
-              .AddSingleton<ISettingsService, SettingsService>();
+              .AddSingleton<ISettingsService>(_ => new SettingsService(Application.Confirm))
+              .AddSingleton<IConversionService>(provider =>
+              {
+                  Settings settings = provider.GetRequiredService<ISettingsService>().Settings;
+                  return new ConversionService(settings?.MaximumNumberOfSimultaneousConversions ?? 0, Environment.ProcessorCount);
+              })
+              .AddSingleton<IConverterFactory>(provider =>
+              {
+                  Settings settings = provider.GetRequiredService<ISettingsService>().Settings;
+                  return new ConverterFactory(new EngineOptions { HardwareAcceleration = settings.HardwareAccelerationMode, CopyStreamsWhenPossible = settings.CopyStreamsWhenPossible });
+              });
 
             Ioc.Default.ConfigureServices(services.BuildServiceProvider());
 
@@ -286,7 +331,7 @@ namespace FileConverter
                                 string shellExtensionPath = args[index + 1];
                                 index++;
 
-                                if (!Helpers.RegisterShellExtension(shellExtensionPath))
+                                if (!ShellExtension.Register(shellExtensionPath))
                                 {
                                     Debug.LogError(errorCode: 0x0C, $"Failed to register shell extension {shellExtensionPath}.");
                                 }
@@ -306,7 +351,7 @@ namespace FileConverter
                                 string shellExtensionPath = args[index + 1];
                                 index++;
 
-                                if (!Helpers.UnregisterExtension(shellExtensionPath))
+                                if (!ShellExtension.Unregister(shellExtensionPath))
                                 {
                                     Debug.LogError(errorCode: 0x0E, $"Failed to unregister shell extension {shellExtensionPath}.");
                                 }
@@ -425,6 +470,7 @@ namespace FileConverter
             if (conversionPreset != null)
             {
                 IConversionService conversionService = Ioc.Default.GetRequiredService<IConversionService>();
+                IConverterFactory converterFactory = Ioc.Default.GetRequiredService<IConverterFactory>();
 
                 // Use a copy: the settings window can modify the original during the conversions.
                 conversionPreset = new ConversionPreset(conversionPreset.ShortName, conversionPreset) { InputPostConversionAction = conversionPreset.InputPostConversionAction };
@@ -436,7 +482,7 @@ namespace FileConverter
                     for (int index = 0; index < filePaths.Count; index++)
                     {
                         string inputFilePath = filePaths[index];
-                        ConversionJob conversionJob = ConversionJobFactory.Create(conversionPreset, inputFilePath);
+                        ConversionJob conversionJob = new ConversionJob(conversionPreset, inputFilePath, converterFactory.Create(conversionPreset, inputFilePath));
 
                         conversionService.RegisterConversionJob(conversionJob);
                     }
@@ -465,6 +511,10 @@ namespace FileConverter
             conversionService.ConversionJobsTerminated -= this.ConversionService_ConversionJobsTerminated;
 
             ISettingsService settingsService = Ioc.Default.GetRequiredService<ISettingsService>();
+            if (settingsService.Settings.CopyFilesInClipboardAfterConversion)
+            {
+                Application.CopyInClipboard(conversionService.ConversionJobs.Where(job => job.State == ConversionState.Done).Select(job => job.FirstOutputFilePath));
+            }
 
             if (!settingsService.Settings.ExitApplicationWhenConversionsFinished)
             {

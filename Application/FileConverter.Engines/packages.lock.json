@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0-windows7.0": {
+      "Magick.NET-Q16-AnyCPU": {
+        "type": "Direct",
+        "requested": "[15.1.2, )",
+        "resolved": "15.1.2",
+        "contentHash": "WX4Kzvx9WdXdct16BOLOZ36m7NIp87EvqMueFbsafVHV86pl9EMKkxexnm5w46/E/TZen8QqyJfXppO3otWL2w==",
+        "dependencies": {
+          "Magick.NET.Core": "15.1.2"
+        }
+      },
+      "CommunityToolkit.Mvvm": {
+        "type": "Transitive",
+        "resolved": "8.4.2",
+        "contentHash": "WadCzGEc2U+3e20avRLng4qNtt4zoOGWrdUISqJWrHe3/FSnrYjuM5Sb4yQb09LhkBXrrI4Zt3dLKgRMbItsrg=="
+      },
+      "Magick.NET.Core": {
+        "type": "Transitive",
+        "resolved": "15.1.2",
+        "contentHash": "M22/jgdjaHrV4Msda2fv3VHs1WPT1zfSzYtBSd2QBBJR37ovaK+pOEb0WDD3ouKfnaKR7ZyxsTbgbAJ07ARzBA=="
+      },
+      "fileconverter.core": {
+        "type": "Project",
+        "dependencies": {
+          "CommunityToolkit.Mvvm": "[8.4.2, )"
+        }
+      }
+    }
+  }
+}

@@ -25,27 +25,19 @@
     <ApplicationDefinition Include="Application.xaml" />
     <Page Remove="Application.xaml" />
     <Resource Include="Resources\**" />
-    <EmbeddedResource Include="Settings.previous.xml" LogicalName="Settings.previous.xml" />
-    <!-- The extension is loaded by the explorer, so it still uses the .NET Framework of Windows. -->
-    <Compile Include="..\FileConverterExtension\PathHelpers.cs" Link="Extension\PathHelpers.cs" />
-    <Compile Include="..\FileConverterExtension\XmlHelpers.cs" Link="Extension\XmlHelpers.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <None Update="Settings.default.xml" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\Middleware\ffmpeg\ffmpeg.exe;..\..\Middleware\gs\gsdll64.dll;..\..\Middleware\gs\gswin64c.exe" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <Reference Include="..\..\Middleware\Markdown.Xaml.dll;..\..\Middleware\Ripper.dll;..\..\Middleware\yeti.mmedia.dll" />
+    <Reference Include="..\..\Middleware\Markdown.Xaml.dll" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\FileConverter.Core\FileConverter.Core.csproj" />
+    <ProjectReference Include="..\FileConverter.Engines\FileConverter.Engines.csproj" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageReference Include="Magick.NET-Q16-AnyCPU" Version="15.1.2" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.161" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <InternalsVisibleTo Include="FileConverter.Tests" />
   </ItemGroup>
 
   <!-- The installer contains the published files. -->

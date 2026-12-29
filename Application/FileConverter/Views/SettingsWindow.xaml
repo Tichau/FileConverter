@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:FileConverter"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-        xmlns:project="clr-namespace:FileConverter.Properties"
+        xmlns:project="clr-namespace:FileConverter.Properties;assembly=FileConverter.Core"
         xmlns:views="clr-namespace:FileConverter.Views"
         xmlns:viewModels="clr-namespace:FileConverter.ViewModels"
         xmlns:behaviors="http://schemas.microsoft.com/xaml/behaviors"

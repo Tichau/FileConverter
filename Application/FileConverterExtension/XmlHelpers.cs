@@ -37,35 +37,6 @@ namespace FileConverterExtension
                 }
             }
         }
-        
-        public static void SaveToFile<T>(string root, string path, T objectToSerialize)
-        {
-            if (string.IsNullOrEmpty(path))
-            {
-                throw new ArgumentNullException(nameof(path));
-            }
-
-            if (objectToSerialize == null)
-            {
-                throw new ArgumentNullException(nameof(objectToSerialize));
-            }
-            
-            XmlSerializer serializer = GetSerializer(typeof(T), root);
-
-            using (StreamWriter writer = new StreamWriter(path))
-            {
-                XmlWriterSettings xmlWriterSettings = new XmlWriterSettings
-                {
-                    Indent = true,
-                    IndentChars = "    "
-                };
-
-                using (XmlWriter xmlWriter = XmlWriter.Create(writer, xmlWriterSettings))
-                {
-                    serializer.Serialize(xmlWriter, objectToSerialize);
-                }
-            }
-        }
 
         private static XmlSerializer GetSerializer(Type type, string root)
         {

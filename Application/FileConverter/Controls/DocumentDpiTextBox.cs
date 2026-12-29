@@ -130,7 +130,7 @@ namespace FileConverter.Controls
 
             // Also moves the slider.
             this.isUpdating = true;
-            this.preset.Settings = new ConversionSettingsOverride(SettingsKey, value);
+            this.preset.Settings = new ConversionSettings { { SettingsKey, value } };
             this.isUpdating = false;
         }
 

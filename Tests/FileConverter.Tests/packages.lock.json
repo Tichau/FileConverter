@@ -52,19 +52,6 @@
         "resolved": "18.0.1",
         "contentHash": "O+utSr97NAJowIQT/OVp3Lh9QgW/wALVTP4RG1m2AfFP4IyJmJz0ZBmFJUsRQiAPgq6IRC0t8AAzsiPIsaUDEA=="
       },
-      "Microsoft.Extensions.DependencyInjection": {
-        "type": "Transitive",
-        "resolved": "11.0.1",
-        "contentHash": "jP60yZEsYAVbGHSGHF8oi/QBdDo+X1D0iH21/19Wv5BcUxhCILwjNS3qMAn+IDLiAceN9wXCvBx1VWUaT6Z4YQ==",
-        "dependencies": {
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1"
-        }
-      },
-      "Microsoft.Extensions.DependencyInjection.Abstractions": {
-        "type": "Transitive",
-        "resolved": "11.0.1",
-        "contentHash": "mvuQFlzKlwR+g6igrL1So6G1IpOCDwbAHe46fMoynN1nE9G9QS8v6AZYiefkUYS0wq91kr69AgMufn0MuvvDig=="
-      },
       "Microsoft.TestPlatform.ObjectModel": {
         "type": "Transitive",
         "resolved": "18.0.1",
@@ -78,11 +65,6 @@
           "Microsoft.TestPlatform.ObjectModel": "18.0.1",
           "Newtonsoft.Json": "13.0.3"
         }
-      },
-      "Microsoft.Xaml.Behaviors.Wpf": {
-        "type": "Transitive",
-        "resolved": "1.1.161",
-        "contentHash": "V20pH5zYDm6RPjqASdDiidUckWreGntPwDx1YUEMXiRqMVSHvypAiwSeET3ZwoJbFLMTsXXxqsoyhkNOB3Vp4Q=="
       },
       "Newtonsoft.Json": {
         "type": "Transitive",
@@ -129,13 +111,17 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
-      "fileconverter": {
+      "fileconverter.core": {
         "type": "Project",
         "dependencies": {
-          "CommunityToolkit.Mvvm": "[8.4.2, )",
-          "Magick.NET-Q16-AnyCPU": "[15.1.2, )",
-          "Microsoft.Extensions.DependencyInjection": "[11.0.1, )",
-          "Microsoft.Xaml.Behaviors.Wpf": "[1.1.161, )"
+          "CommunityToolkit.Mvvm": "[8.4.2, )"
+        }
+      },
+      "fileconverter.engines": {
+        "type": "Project",
+        "dependencies": {
+          "FileConverter.Core": "[2.4.4, )",
+          "Magick.NET-Q16-AnyCPU": "[15.1.2, )"
         }
       }
     },

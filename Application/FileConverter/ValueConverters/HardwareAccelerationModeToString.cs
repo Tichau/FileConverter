@@ -11,12 +11,14 @@ namespace FileConverter.ValueConverters
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
             switch (value) {
-                case Helpers.HardwareAccelerationMode.Off:
+                case HardwareAccelerationMode.Off:
                     return Properties.Resources.HardwareAccelerationModeOffName;
-                case Helpers.HardwareAccelerationMode.CUDA:
+                case HardwareAccelerationMode.CUDA:
                     return Properties.Resources.HardwareAccelerationModeCUDAName;
-                case Helpers.HardwareAccelerationMode.AMF:
+                case HardwareAccelerationMode.AMF:
                     return Properties.Resources.HardwareAccelerationModeAMFName;
+                case HardwareAccelerationMode.QSV:
+                    return Properties.Resources.HardwareAccelerationModeQSVName;
             }
             return value?.ToString() ?? string.Empty;
         }

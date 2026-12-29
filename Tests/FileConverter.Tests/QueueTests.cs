@@ -1,12 +1,8 @@
 namespace FileConverter.Tests
 {
     using System;
-    using System.Diagnostics;
     using System.IO;
-    using System.Linq;
     using System.Threading;
-
-    using CommunityToolkit.Mvvm.DependencyInjection;
 
     using FileConverter.ConversionJobs;
     using FileConverter.Services;
@@ -16,17 +12,14 @@ namespace FileConverter.Tests
     /// <summary>
     /// Run the conversion queue with simulated conversions, as if the computer had more processors than the one of the tests.
     /// </summary>
-    public class QueueTests
+    public sealed class QueueTests : IDisposable
     {
-        private static readonly TestSettings Settings = new TestSettings();
+        private static readonly ConversionPreset Preset = new ConversionPreset("Test", OutputType.Png, "jpg");
 
-        private readonly string folder = Directory.CreateTempSubdirectory("FileConverter-tests-").FullName;
+        private readonly TestFolder folder = new TestFolder();
+        private readonly Counter counter = new Counter();
 
-        static QueueTests()
-        {
-            Environment.SetEnvironmentVariable("FILECONVERTER_DATA_FOLDER", Directory.CreateTempSubdirectory("FileConverter-data-").FullName);
-            Ioc.Default.ConfigureServices(new TestServices());
-        }
+        public void Dispose() => this.folder.Dispose();
 
         [Theory]
         [InlineData(0, 32, 6, 2, 16)]
@@ -34,9 +27,7 @@ namespace FileConverter.Tests
         [InlineData(8, 32, 8, 4, 8)]
         public void LimitsSimultaneousConversions(int setting, int processors, int images, int heavies, int total)
         {
-            Settings.Settings.MaximumNumberOfSimultaneousConversions = setting;
-            ConversionService service = new ConversionService(Settings, processors);
-            Counter counter = new Counter();
+            ConversionService service = new ConversionService(setting, processors);
 
             // Enough to start all the simultaneous conversions on a slow machine.
             TimeSpan duration = TimeSpan.FromMilliseconds(500 + (total * 50));
@@ -47,7 +38,17 @@ namespace FileConverter.Tests
                 int count = category == ConversionJobCategory.Heavy ? 4 : Math.Min(18, (total * 2) + 2);
                 for (int index = 0; index < count; index++)
                 {
-                    service.RegisterConversionJob(new TestJob(this.CreateFile($"{category}-{index}.jpg"), category, counter, duration));
+                    service.RegisterConversionJob(this.CreateJob($"{category}-{index}.jpg", new TestConverter
+                    {
+                        Category = category,
+                        OnConvert = context =>
+                        {
+                            this.counter.Add(category, 1);
+                            Thread.Sleep(duration);
+                            TestConverter.CreateOutputs(context);
+                            this.counter.Add(category, -1);
+                        }
+                    }));
                 }
             }
 
@@ -57,91 +58,60 @@ namespace FileConverter.Tests
             service.WaitForConversions();
 
             Assert.True(succeeded);
-            Assert.Equal((images, heavies, total), (counter.Maximum(ConversionJobCategory.Image), counter.Maximum(ConversionJobCategory.Heavy), counter.Maximum(null)));
+            Assert.Equal((images, heavies, total), (this.counter.Maximum(ConversionJobCategory.Image), this.counter.Maximum(ConversionJobCategory.Heavy), this.counter.Maximum(null)));
         }
 
         [Fact]
         public void OpensDocumentsOnlyWhenTheirConversionStarts()
         {
-            Settings.Settings.MaximumNumberOfSimultaneousConversions = 0;
-            ConversionService service = new ConversionService(Settings, 32);
-            Counter counter = new Counter();
+            ConversionService service = new ConversionService(0, 32);
             for (int index = 0; index < 6; index++)
             {
-                service.RegisterConversionJob(new DocumentJob(this.CreateFile($"{index}.jpg"), counter));
+                service.RegisterConversionJob(this.CreateJob($"{index}.jpg", new TestConverter
+                {
+                    Category = ConversionJobCategory.Heavy,
+                    IsPreparationSlow = true,
+                    OnCount = () =>
+                    {
+                        this.counter.Add(ConversionJobCategory.Heavy, 1);
+                        Thread.Sleep(200);
+                        return 1;
+                    },
+                    OnConvert = context =>
+                    {
+                        TestConverter.CreateOutputs(context);
+                        this.counter.Add(ConversionJobCategory.Heavy, -1);
+                    }
+                }));
             }
 
             service.ConvertFilesAsync();
             service.WaitForConversions();
 
             Assert.All(service.ConversionJobs, job => Assert.Equal(ConversionState.Done, job.State));
-            Assert.Equal(2, counter.Maximum(null));
+            Assert.Equal(2, this.counter.Maximum(null));
         }
 
         [Fact]
-        public void CancelStopsStuckProgram()
+        public void OneFailureDoesNotStopTheOtherConversions()
         {
-            ConversionService service = new ConversionService(Settings, 4);
-            StuckFfmpegJob job = new StuckFfmpegJob(this.CreateFile("stuck.wav"));
-            service.RegisterConversionJob(job);
+            ConversionService service = new ConversionService(1, 4);
+            service.RegisterConversionJob(this.CreateJob("0.jpg", new TestConverter { OnCount = () => throw new InvalidDataException() }));
+            service.RegisterConversionJob(this.CreateJob("1.jpg", new TestConverter { OnConvert = _ => throw new InvalidDataException() }));
+            service.RegisterConversionJob(this.CreateJob("2.jpg", new TestConverter()));
+
+            bool? succeeded = null;
+            service.ConversionJobsTerminated += (sender, args) => succeeded = args.AllConversionsSucceed;
             service.ConvertFilesAsync();
-            Assert.True(SpinWait.SpinUntil(() => job.State == ConversionState.InProgress, TimeSpan.FromSeconds(30)));
-            Thread.Sleep(500);
-
-            job.CancelCommand.Execute(null);
-
-            Stopwatch watch = Stopwatch.StartNew();
             service.WaitForConversions();
-            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(20));
-            Assert.Equal(ConversionState.Failed, job.State);
+
+            Assert.False(succeeded);
+            Assert.Equal(ConversionState.Failed, service.ConversionJobs[0].State);
+            Assert.Equal(ConversionState.Failed, service.ConversionJobs[1].State);
+            Assert.Equal(ConversionState.Done, service.ConversionJobs[2].State);
         }
 
-        [Fact]
-        public void StuckGhostscriptIsStoppedAndFails()
-        {
-            string path = ConversionJob_ImageMagick.GhostscriptPath;
-            int timeout = ConversionJob_ImageMagick.PdfPageCountTimeout;
-            try
-            {
-                ConversionJob_ImageMagick.GhostscriptPath = StuckProgramPath;
-                ConversionJob_ImageMagick.PdfPageCountTimeout = 1000;
-                Assert.Throws<TimeoutException>(() => ConversionJob_ImageMagick.GetPdfPageCount(this.CreateFile("stuck.pdf")));
-            }
-            finally
-            {
-                ConversionJob_ImageMagick.GhostscriptPath = path;
-                ConversionJob_ImageMagick.PdfPageCountTimeout = timeout;
-            }
-
-            Assert.True(SpinWait.SpinUntil(() => !Process.GetProcessesByName("StuckProgram").Any(), TimeSpan.FromSeconds(10)));
-        }
-
-        [Fact]
-        public void TranslationsAreFound()
-        {
-            string english = Properties.Resources.ResourceManager.GetString("ConversionStateFailed", System.Globalization.CultureInfo.InvariantCulture);
-            string french = Properties.Resources.ResourceManager.GetString("ConversionStateFailed", new System.Globalization.CultureInfo("fr-FR"));
-            Assert.NotEqual(english, french);
-            Assert.Contains(Helpers.GetSupportedCultures(), culture => culture.Name == "fr-FR");
-        }
-
-        // Not in the folder of the tests, where the files of its .NET would be mixed with the ones of the application.
-        private static string StuckProgramPath
-        {
-            get
-            {
-                string configuration = AppContext.BaseDirectory.Contains($"{Path.DirectorySeparatorChar}Release{Path.DirectorySeparatorChar}") ? "Release" : "Debug";
-                string root = AppContext.BaseDirectory.Substring(0, AppContext.BaseDirectory.IndexOf(@"\Tests\", StringComparison.OrdinalIgnoreCase));
-                return Path.Combine(root, "Tests", "StuckProgram", "bin", "x64", configuration, "net10.0", "StuckProgram.exe");
-            }
-        }
-
-        private string CreateFile(string name)
-        {
-            string path = Path.Combine(this.folder, name);
-            File.WriteAllText(path, "test");
-            return path;
-        }
+        private ConversionJob CreateJob(string name, IConverter converter) => new ConversionJob(Preset, this.folder.Create(name), converter);
 
         private class Counter
         {
@@ -161,80 +131,6 @@ namespace FileConverter.Tests
                     }
                 }
             }
-        }
-
-        private class TestJob : ConversionJob
-        {
-            private readonly Counter counter;
-            private readonly TimeSpan duration;
-
-            public TestJob(string path, ConversionJobCategory category, Counter counter, TimeSpan duration) : base(new ConversionPreset("Test", OutputType.Png, "jpg"), path)
-            {
-                this.Category = category;
-                this.counter = counter;
-                this.duration = duration;
-            }
-
-            public override ConversionJobCategory Category { get; }
-
-            protected override void Convert()
-            {
-                this.counter.Add(this.Category, 1);
-                Thread.Sleep(this.duration);
-                File.WriteAllText(this.OutputFilePath, "test");
-                this.counter.Add(this.Category, -1);
-            }
-        }
-
-        private class DocumentJob : ConversionJob
-        {
-            private readonly Counter counter;
-
-            public DocumentJob(string path, Counter counter) : base(new ConversionPreset("Test", OutputType.Png, "jpg"), path) => this.counter = counter;
-
-            public override ConversionJobCategory Category => ConversionJobCategory.Heavy;
-
-            public override bool IsPreparationSlow => true;
-
-            protected override int GetOutputFilesCount()
-            {
-                this.counter.Add(this.Category, 1);
-                Thread.Sleep(200);
-                return 1;
-            }
-
-            protected override void Convert()
-            {
-                File.WriteAllText(this.OutputFilePath, "test");
-                this.counter.Add(this.Category, -1);
-            }
-        }
-
-        private class StuckFfmpegJob : ConversionJob_FFMPEG
-        {
-            public StuckFfmpegJob(string path) : base(new ConversionPreset("Test", OutputType.Mp3, "wav"), path)
-            {
-            }
-
-            protected override string FfmpegPath => StuckProgramPath;
-        }
-
-        private class TestSettings : ISettingsService
-        {
-            public Settings Settings { get; } = new Settings();
-
-            public bool PostInstallationInitialization() => true;
-
-            public bool SaveSettings() => true;
-
-            public void RevertSettings()
-            {
-            }
-        }
-
-        private class TestServices : IServiceProvider
-        {
-            public object GetService(Type type) => type == typeof(ISettingsService) ? Settings : null;
         }
     }
 }

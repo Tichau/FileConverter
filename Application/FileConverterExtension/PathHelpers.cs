@@ -13,10 +13,6 @@ namespace FileConverterExtension
         {
             get
             {
-#if !NETFRAMEWORK
-                // This file is also compiled in the application.
-                return Path.Combine(System.AppContext.BaseDirectory, "Settings.default.xml");
-#else
                 string pathToFileConverterExecutable = PathHelpers.FileConverterPath;
                 if (string.IsNullOrEmpty(pathToFileConverterExecutable))
                 {
@@ -24,7 +20,6 @@ namespace FileConverterExtension
                 }
 
                 return Path.Combine(Path.GetDirectoryName(pathToFileConverterExecutable), "Settings.default.xml");
-#endif
             }
         }
 
@@ -44,12 +39,7 @@ namespace FileConverterExtension
         {
             get
             {
-                // Set by the tests, to not modify the settings of the user.
-                string path = System.Environment.GetEnvironmentVariable("FILECONVERTER_DATA_FOLDER");
-                if (string.IsNullOrEmpty(path))
-                {
-                    path = Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "FileConverter");
-                }
+                string path = Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData), "FileConverter");
 
                 if (!Directory.Exists(path))
                 {

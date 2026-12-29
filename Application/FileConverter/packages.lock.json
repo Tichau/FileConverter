@@ -8,15 +8,6 @@
         "resolved": "8.4.2",
         "contentHash": "WadCzGEc2U+3e20avRLng4qNtt4zoOGWrdUISqJWrHe3/FSnrYjuM5Sb4yQb09LhkBXrrI4Zt3dLKgRMbItsrg=="
       },
-      "Magick.NET-Q16-AnyCPU": {
-        "type": "Direct",
-        "requested": "[15.1.2, )",
-        "resolved": "15.1.2",
-        "contentHash": "WX4Kzvx9WdXdct16BOLOZ36m7NIp87EvqMueFbsafVHV86pl9EMKkxexnm5w46/E/TZen8QqyJfXppO3otWL2w==",
-        "dependencies": {
-          "Magick.NET.Core": "15.1.2"
-        }
-      },
       "Microsoft.Extensions.DependencyInjection": {
         "type": "Direct",
         "requested": "[11.0.1, )",
@@ -32,6 +23,14 @@
         "resolved": "1.1.161",
         "contentHash": "V20pH5zYDm6RPjqASdDiidUckWreGntPwDx1YUEMXiRqMVSHvypAiwSeET3ZwoJbFLMTsXXxqsoyhkNOB3Vp4Q=="
       },
+      "Magick.NET-Q16-AnyCPU": {
+        "type": "Transitive",
+        "resolved": "15.1.2",
+        "contentHash": "WX4Kzvx9WdXdct16BOLOZ36m7NIp87EvqMueFbsafVHV86pl9EMKkxexnm5w46/E/TZen8QqyJfXppO3otWL2w==",
+        "dependencies": {
+          "Magick.NET.Core": "15.1.2"
+        }
+      },
       "Magick.NET.Core": {
         "type": "Transitive",
         "resolved": "15.1.2",
@@ -41,12 +40,24 @@
         "type": "Transitive",
         "resolved": "11.0.1",
         "contentHash": "mvuQFlzKlwR+g6igrL1So6G1IpOCDwbAHe46fMoynN1nE9G9QS8v6AZYiefkUYS0wq91kr69AgMufn0MuvvDig=="
+      },
+      "fileconverter.core": {
+        "type": "Project",
+        "dependencies": {
+          "CommunityToolkit.Mvvm": "[8.4.2, )"
+        }
+      },
+      "fileconverter.engines": {
+        "type": "Project",
+        "dependencies": {
+          "FileConverter.Core": "[2.4.4, )",
+          "Magick.NET-Q16-AnyCPU": "[15.1.2, )"
+        }
       }
     },
     "net10.0-windows7.0/win-x64": {
       "Magick.NET-Q16-AnyCPU": {
-        "type": "Direct",
-        "requested": "[15.1.2, )",
+        "type": "Transitive",
         "resolved": "15.1.2",
         "contentHash": "WX4Kzvx9WdXdct16BOLOZ36m7NIp87EvqMueFbsafVHV86pl9EMKkxexnm5w46/E/TZen8QqyJfXppO3otWL2w==",
         "dependencies": {

@@ -21,6 +21,7 @@ namespace FileConverter.ViewModels
     using CommunityToolkit.Mvvm.Input;
 
     using FileConverter.Annotations;
+    using FileConverter.ConversionJobs;
     using FileConverter.Services;
     using FileConverter.Views;
 
@@ -53,7 +54,9 @@ namespace FileConverter.ViewModels
 
         private ListCollectionView outputTypes;
         private CultureInfo[] supportedCultures;
-        private Helpers.HardwareAccelerationMode[] hardwareAccelerationModes = { Helpers.HardwareAccelerationMode.Off, Helpers.HardwareAccelerationMode.CUDA, Helpers.HardwareAccelerationMode.AMF };
+        private HardwareAccelerationMode[] hardwareAccelerationModes = Enum.GetValues<HardwareAccelerationMode>();
+
+        public static VideoEncodingSpeed[] VideoEncodingSpeeds { get; } = Enum.GetValues<VideoEncodingSpeed>();
 
         public event Action OnPresetCreated;
         public event Action OnFolderCreated;
@@ -102,7 +105,7 @@ namespace FileConverter.ViewModels
             this.outputTypes = new ListCollectionView(outputTypeViewModels);
             this.outputTypes.GroupDescriptions.Add(new PropertyGroupDescription("Category"));
 
-            this.SupportedCultures = Helpers.GetSupportedCultures().ToArray();
+            this.SupportedCultures = Languages.GetSupportedCultures().ToArray();
 
             this.InitializeCompatibleInputExtensions();
             this.InitializePresetFolders();
@@ -120,7 +123,7 @@ namespace FileConverter.ViewModels
                 for (int index = 0; index < this.inputCategories.Length; index++)
                 {
                     InputExtensionCategory category = this.inputCategories[index];
-                    if (this.SelectedPreset == null || Helpers.IsOutputTypeCompatibleWithCategory(this.SelectedPreset.Preset.OutputType, category.Name))
+                    if (this.SelectedPreset == null || Formats.IsCompatible(this.SelectedPreset.Preset.OutputType, category.Name))
                     {
                         yield return category;
                     }
@@ -263,7 +266,7 @@ namespace FileConverter.ViewModels
             }
         }
 
-        public Helpers.HardwareAccelerationMode[] HardwareAccelerationModes
+        public HardwareAccelerationMode[] HardwareAccelerationModes
         {
             get => this.hardwareAccelerationModes;
             set
@@ -485,10 +488,9 @@ namespace FileConverter.ViewModels
         private void InitializeCompatibleInputExtensions()
         {
             List<InputExtensionCategory> categories = new List<InputExtensionCategory>();
-            for (int index = 0; index < Helpers.CompatibleInputExtensions.Length; index++)
+            foreach (string compatibleInputExtension in Formats.InputExtensions)
             {
-                string compatibleInputExtension = Helpers.CompatibleInputExtensions[index];
-                string extensionCategory = Helpers.GetExtensionCategory(compatibleInputExtension);
+                string extensionCategory = Formats.GetCategory(compatibleInputExtension);
                 InputExtensionCategory category = categories.Find(match => match.Name == extensionCategory);
                 if (category == null)
                 {
@@ -793,7 +795,14 @@ namespace FileConverter.ViewModels
                 List<ConversionPreset> presetsToExport = new List<ConversionPreset>();
                 this.FillWithPresetsRecursively(this.SelectedItem, presetsToExport);
 
-                XmlHelpers.SaveToFile("Presets", filePath, presetsToExport);
+                try
+                {
+                    XmlHelpers.SaveToFile("Presets", filePath, presetsToExport);
+                }
+                catch (Exception exception)
+                {
+                    Diagnostics.Debug.LogError($"Fail to export the presets. {exception.Message}");
+                }
             }
         }
 

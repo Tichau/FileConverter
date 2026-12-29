@@ -5,7 +5,7 @@ namespace FileConverter.ViewModels
     using CommunityToolkit.Mvvm.ComponentModel;
     using CommunityToolkit.Mvvm.DependencyInjection;
 
-    using FileConverter.ConversionJobs;
+    using FileConverter.Engines;
 
     public class InputExtension : ObservableObject
     {
@@ -17,21 +17,22 @@ namespace FileConverter.ViewModels
         {
             this.Name = name;
 
-            ConversionJob_Office.ApplicationName officeApplication = Helpers.GetOfficeApplicationCompatibleWithExtension(name);
+            OfficeApplication officeApplication = Formats.GetOfficeApplication(name);
 
-            this.IsAvailable = officeApplication == ConversionJob_Office.ApplicationName.None || Helpers.IsMicrosoftOfficeApplicationAvailable(officeApplication);
+            this.IsAvailable = officeApplication == OfficeApplication.None || OfficeInterop.IsInstalled(officeApplication);
             if (!this.IsAvailable)
-            {                switch (officeApplication)
+            {
+                switch (officeApplication)
                 {
-                    case ConversionJob_Office.ApplicationName.Word:
+                    case OfficeApplication.Word:
                         this.ToolTip = Properties.Resources.ErrorMicrosoftWordIsNotAvailable;
                         break;
 
-                    case ConversionJob_Office.ApplicationName.PowerPoint:
+                    case OfficeApplication.PowerPoint:
                         this.ToolTip = Properties.Resources.ErrorMicrosoftPowerPointIsNotAvailable;
                         break;
 
-                    case ConversionJob_Office.ApplicationName.Excel:
+                    case OfficeApplication.Excel:
                         this.ToolTip = Properties.Resources.ErrorMicrosoftExcelIsNotAvailable;
                         break;
                 }

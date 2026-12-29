@@ -1,4 +1,4 @@
-﻿// <copyright file="Registry.cs" company="AAllard">License: http://www.gnu.org/licenses/gpl.html GPL version 3.</copyright>
+// <copyright file="Registry.cs" company="AAllard">License: http://www.gnu.org/licenses/gpl.html GPL version 3.</copyright>
 
 namespace FileConverter
 {
@@ -78,7 +78,7 @@ namespace FileConverter
         {
             get
             {
-                string path = FileConverterExtension.PathHelpers.GetUserDataFolderPath;
+                string path = UserData.Folder;
                 path = Path.Combine(path, "Registry.xml");
                 return path;
             }

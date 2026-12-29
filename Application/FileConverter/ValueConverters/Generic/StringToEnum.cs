@@ -23,7 +23,8 @@ namespace FileConverter.ValueConverters.Generic
                 throw new ArgumentNullException(nameof(parameter), "The parameter must contains the enum type.");
             }
 
-            Type enumType = Type.GetType(typeName);
+            // The settings of the presets are all in the same library.
+            Type enumType = typeof(ConversionPreset).Assembly.GetType(typeName);
             if (enumType == null)
             {
                 throw new Exception("Invalid enum type " + typeName + ".");

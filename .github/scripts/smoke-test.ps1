@@ -131,7 +131,7 @@ $errors = @()
 $watch = [Diagnostics.Stopwatch]::StartNew()
 function Show-Step($name) { Write-Host ('{0,5:n1}s {1}' -f $watch.Elapsed.TotalSeconds, $name) }
 # Close the window during the conversion.
-for ($i = 0; $i -lt 180 -and -not ((Test-Path "$dir\closed.mkv") -and $closed.MainWindowHandle -ne 0); $i++) { Start-Sleep -Milliseconds 250; $closed.Refresh() }
+for ($i = 0; $i -lt 180 -and -not ((Get-ChildItem "$dir\~*\closed.mkv" -Force -ErrorAction SilentlyContinue) -and $closed.MainWindowHandle -ne 0); $i++) { Start-Sleep -Milliseconds 250; $closed.Refresh() }
 if (-not $closed.CloseMainWindow()) { $errors += 'The window can not be closed.' }
 
 # The application exits by itself only when the conversion succeeds.

@@ -70,7 +70,7 @@ namespace FileConverter.ValueConverters
 
             string settingsKey = (string)parameter;
 
-            return new ConversionSettingsOverride(settingsKey, settingsValue);
+            return new ConversionSettings { { settingsKey, settingsValue } };
         }
     }
 }

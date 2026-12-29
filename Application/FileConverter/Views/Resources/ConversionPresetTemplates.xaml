@@ -2,13 +2,12 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:generic="clr-namespace:FileConverter.ValueConverters.Generic"
                     xmlns:valueConverters="clr-namespace:FileConverter.ValueConverters"
-                    xmlns:project="clr-namespace:FileConverter.Properties"
+                    xmlns:project="clr-namespace:FileConverter.Properties;assembly=FileConverter.Core"
                     xmlns:controls="clr-namespace:FileConverter.Controls"
                     xmlns:globalization="clr-namespace:System.Globalization;assembly=mscorlib"
                     xmlns:views="clr-namespace:FileConverter.Views"
-                    xmlns:fileConverter="clr-namespace:FileConverter"
-                    xmlns:viewModels="clr-namespace:FileConverter.ViewModels"
-                    xmlns:conversionJobs="clr-namespace:FileConverter.ConversionJobs">
+                    xmlns:fileConverter="clr-namespace:FileConverter;assembly=FileConverter.Core"
+                    xmlns:viewModels="clr-namespace:FileConverter.ViewModels">
 
     <!-- Converters -->
 
@@ -103,7 +102,7 @@
 
             <Label Grid.Row="1" Grid.Column="0" Content="{x:Static project:Resources.Quality}" />
             <controls:EncodingQualitySliderControl Grid.Row="1" Grid.Column="1"
-        			EncodingMode="{Binding Settings, ConverterParameter=AudioEncodingMode|FileConverter.Controls.EncodingMode, Converter={StaticResource ConversionSettingsToEnum}, Mode=OneWay}" 
+        			EncodingMode="{Binding Settings, ConverterParameter=AudioEncodingMode|FileConverter.EncodingMode, Converter={StaticResource ConversionSettingsToEnum}, Mode=OneWay}" 
         			Bitrate="{Binding Settings, ConverterParameter=AudioBitrate|System.Double, Converter={StaticResource ConversionSettingsToValueType}, Mode=TwoWay, TargetNullValue=190}" />
 
             <Label Grid.Row="2" Grid.Column="0" Content="{x:Static project:Resources.ChannelCountTitle}" ToolTip="{x:Static project:Resources.ChannelCountTooltip}" />
@@ -327,7 +326,7 @@
 
             <Label Grid.Row="2" Grid.Column="0" Content="{x:Static project:Resources.EncodingSpeed}" ToolTip="{x:Static project:Resources.VideoEncodingSpeedTooltip}" HorizontalContentAlignment="Right"/>
             <ComboBox Grid.Row="2" Grid.Column="1" Margin="0,0,0,6"
-                          ItemsSource="{Binding Path=(conversionJobs:ConversionJob_FFMPEG.VideoEncodingSpeeds)}"
+                          ItemsSource="{x:Static viewModels:SettingsViewModel.VideoEncodingSpeeds}"
                           SelectedValue="{Binding Settings, ConverterParameter=VideoEncodingSpeed|FileConverter.ConversionJobs.VideoEncodingSpeed, Converter={StaticResource ConversionSettingsToEnum}, Mode=TwoWay, TargetNullValue=veryslow}">
                 <ComboBox.ItemTemplate>
                     <DataTemplate>
