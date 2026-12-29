@@ -1,14 +1,19 @@
-﻿// <copyright file="XmlHelpers.cs" company="AAllard">License: http://www.gnu.org/licenses/gpl.html GPL version 3.</copyright>
+// <copyright file="XmlHelpers.cs" company="AAllard">License: http://www.gnu.org/licenses/gpl.html GPL version 3.</copyright>
 
 namespace FileConverterExtension
 {
     using System;
+    using System.Collections.Concurrent;
     using System.IO;
     using System.Xml;
     using System.Xml.Serialization;
 
     public class XmlHelpers
     {
+        // .NET doesn't cache the serializers created with a root attribute: each one generates an assembly that stays loaded until the end of
+        // the process, which is the explorer for the extension.
+        private static readonly ConcurrentDictionary<Tuple<Type, string>, XmlSerializer> Serializers = new ConcurrentDictionary<Tuple<Type, string>, XmlSerializer>();
+
         public static void LoadFromFile<T>(string root, string path, out T deserializedObject)
         {
             if (string.IsNullOrEmpty(path))
@@ -16,12 +21,7 @@ namespace FileConverterExtension
                 throw new ArgumentNullException(nameof(path));
             }
 
-            XmlRootAttribute xmlRoot = new XmlRootAttribute
-            {
-                ElementName = root
-            };
-
-            XmlSerializer serializer = new XmlSerializer(typeof(T), xmlRoot);
+            XmlSerializer serializer = GetSerializer(typeof(T), root);
 
             using (StreamReader reader = new StreamReader(path))
             {
@@ -50,12 +50,7 @@ namespace FileConverterExtension
                 throw new ArgumentNullException(nameof(objectToSerialize));
             }
             
-            XmlRootAttribute xmlRoot = new XmlRootAttribute
-            {
-                ElementName = root
-            };
-
-            XmlSerializer serializer = new XmlSerializer(typeof(T), xmlRoot);
+            XmlSerializer serializer = GetSerializer(typeof(T), root);
 
             using (StreamWriter writer = new StreamWriter(path))
             {
@@ -70,6 +65,11 @@ namespace FileConverterExtension
                     serializer.Serialize(xmlWriter, objectToSerialize);
                 }
             }
+        }
+
+        private static XmlSerializer GetSerializer(Type type, string root)
+        {
+            return Serializers.GetOrAdd(Tuple.Create(type, root), key => new XmlSerializer(key.Item1, new XmlRootAttribute(key.Item2)));
         }
     }
 }

@@ -23,6 +23,11 @@ namespace FileConverterExtension
     {
         private const int MaximumProcessArgumentsLength = 8000; // https://learn.microsoft.com/en-us/troubleshoot/windows-client/shell-experience/command-line-string-limitation
 
+        // The explorer creates an instance of this class for each menu: share the presets between them.
+        private static readonly object PresetCacheLock = new object();
+        private static PresetReference[] cachedPresetReferences;
+        private static string cachedPresetVersion;
+
         private PresetReference[] presetReferences = null;
         private List<MenuEntry> menuEntries = new List<MenuEntry>();
 
@@ -245,27 +250,59 @@ namespace FileConverterExtension
                 return;
             }
 
-            if (File.Exists(PathHelpers.UserSettingsFilePath))
+            lock (PresetCacheLock)
+            {
+                string version = GetPresetVersion();
+                if (cachedPresetReferences == null || cachedPresetVersion != version)
+                {
+                    cachedPresetReferences = LoadPresetReferences(out bool isUpToDate);
+
+                    // Try again next time when the settings can't be read, they are probably being saved.
+                    cachedPresetVersion = isUpToDate ? version : null;
+                }
+
+                this.presetReferences = cachedPresetReferences ?? new PresetReference[0];
+            }
+        }
+
+        /// <summary>
+        /// Changes when the settings are saved, or when the application is installed in another folder.
+        /// </summary>
+        private static string GetPresetVersion()
+        {
+            foreach (string path in new[] { PathHelpers.UserSettingsFilePath, PathHelpers.DefaultSettingsFilePath })
+            {
+                if (File.Exists(path))
+                {
+                    FileInfo file = new FileInfo(path);
+                    return $"{path} {file.LastWriteTimeUtc.Ticks} {file.Length}";
+                }
+            }
+
+            return string.Empty;
+        }
+
+        private static PresetReference[] LoadPresetReferences(out bool isUpToDate)
+        {
+            isUpToDate = true;
+            foreach (string path in new[] { PathHelpers.UserSettingsFilePath, PathHelpers.DefaultSettingsFilePath })
             {
                 try
                 {
-                    XmlHelpers.LoadFromFile("Settings", PathHelpers.UserSettingsFilePath, out this.presetReferences);
-                    return;
+                    if (File.Exists(path))
+                    {
+                        XmlHelpers.LoadFromFile("Settings", path, out PresetReference[] presets);
+                        return presets;
+                    }
                 }
                 catch
                 {
                     // Can't handle this error in the explorer extension.
+                    isUpToDate = false;
                 }
             }
 
-            try
-            {
-                XmlHelpers.LoadFromFile("Settings", PathHelpers.DefaultSettingsFilePath, out this.presetReferences);
-            }
-            catch
-            {
-                // Can't handle this error in the explorer extension.
-            }
+            return null;
         }
 
         private void OpenSettings()

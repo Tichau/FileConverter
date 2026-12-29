@@ -21,6 +21,8 @@ namespace FileConverter.ConversionJobs
         private TimeSpan actualConvertedDuration;
         private bool isCustomCommand;
 
+        private readonly object ffmpegProcessLock = new object();
+        private Process ffmpegProcess;
         private ProcessStartInfo ffmpegProcessStartInfo;
 
         private readonly List<FFMpegPass> ffmpegArgumentStringByPass = new List<FFMpegPass>();
@@ -75,6 +77,17 @@ namespace FileConverter.ConversionJobs
                     default:
                         return ConversionJobCategory.Default;
                 }
+            }
+        }
+
+        public override void Cancel()
+        {
+            base.Cancel();
+
+            // Don't wait for the next output of ffmpeg: there is none when it is stuck.
+            if (this.CancelIsRequested)
+            {
+                this.KillFFMPEG();
             }
         }
 
@@ -477,7 +490,7 @@ namespace FileConverter.ConversionJobs
 
                 try
                 {
-                    using (Process exeProcess = Process.Start(this.ffmpegProcessStartInfo))
+                    using (Process exeProcess = this.StartFFMPEG())
                     {
                         // The progress report written on the standard output must be consumed, otherwise ffmpeg blocks when the pipe is full.
                         exeProcess.OutputDataReceived += (sender, eventArgs) => { };
@@ -485,14 +498,9 @@ namespace FileConverter.ConversionJobs
 
                         using (StreamReader reader = exeProcess.StandardError)
                         {
-                            while (!reader.EndOfStream)
+                            string result;
+                            while ((result = reader.ReadLine()) != null)
                             {
-                                if (this.CancelIsRequested && !exeProcess.HasExited)
-                                {
-                                    exeProcess.Kill();
-                                }
-
-                                string result = reader.ReadLine();
 
                                 this.ParseFFMPEGOutput(result);
 
@@ -505,7 +513,7 @@ namespace FileConverter.ConversionJobs
                             }
                         }
 
-                        exeProcess.WaitForExit();
+                        this.WaitForFFMPEG(exeProcess);
 
                         if (exeProcess.ExitCode != 0 && this.State != ConversionState.Failed)
                         {
@@ -541,6 +549,50 @@ namespace FileConverter.ConversionJobs
                 Diagnostics.Debug.Log($"Delete intermediate file {currentPass.FileToDelete}.");
 
                 File.Delete(currentPass.FileToDelete);
+            }
+        }
+
+        private Process StartFFMPEG()
+        {
+            Process process = Process.Start(this.ffmpegProcessStartInfo);
+            lock (this.ffmpegProcessLock)
+            {
+                this.ffmpegProcess = process;
+            }
+
+            if (this.CancelIsRequested)
+            {
+                // Canceled while the process was starting.
+                this.KillFFMPEG();
+            }
+
+            return process;
+        }
+
+        private void WaitForFFMPEG(Process process)
+        {
+            process.WaitForExit();
+            lock (this.ffmpegProcessLock)
+            {
+                this.ffmpegProcess = null;
+            }
+        }
+
+        private void KillFFMPEG()
+        {
+            lock (this.ffmpegProcessLock)
+            {
+                try
+                {
+                    if (this.ffmpegProcess != null && !this.ffmpegProcess.HasExited)
+                    {
+                        this.ffmpegProcess.Kill();
+                    }
+                }
+                catch (Exception exception)
+                {
+                    Diagnostics.Debug.Log($"Can't stop ffmpeg: {exception.Message}");
+                }
             }
         }
 

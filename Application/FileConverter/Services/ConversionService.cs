@@ -16,6 +16,7 @@ namespace FileConverter.Services
     public class ConversionService : ObservableObject, IConversionService
     {
         private readonly List<ConversionJob> conversionJobs = new List<ConversionJob>();
+        private readonly List<ConversionJob> runningJobs = new List<ConversionJob>();
 
         private readonly int numberOfConversionThread = 1;
         private readonly int numberOfImageConversionThread = 1;
@@ -23,7 +24,6 @@ namespace FileConverter.Services
 
         private ISettingsService settingsService;
         private Thread conversionQueueThread;
-        private Thread[] jobThreads = new Thread[0];
 
         public ConversionService(ISettingsService settingsService) : this(settingsService, Environment.ProcessorCount)
         {
@@ -78,102 +78,58 @@ namespace FileConverter.Services
         public void WaitForConversions()
         {
             this.conversionQueueThread?.Join();
-
-            // A canceled or failed job is finished for the queue, but its thread can still be running.
-            foreach (Thread jobThread in this.jobThreads)
-            {
-                jobThread?.Join();
-            }
         }
 
         private void ConvertFiles()
         {
-            // Prepare conversions.
-            for (int index = 0; index < this.ConversionJobs.Count; index++)
+            // Prepare conversions, except the slow ones that are prepared when they start.
+            List<ConversionJob> pendingJobs = new List<ConversionJob>();
+            foreach (ConversionJob conversionJob in this.conversionJobs)
             {
-                this.ConversionJobs[index].PrepareConversion();
+                if (!conversionJob.IsPreparationSlow)
+                {
+                    conversionJob.PrepareConversion();
+                }
+
+                if (conversionJob.IsPreparationSlow || conversionJob.State == ConversionState.Ready)
+                {
+                    pendingJobs.Add(conversionJob);
+                }
             }
 
-            System.Collections.Specialized.StringCollection files = new System.Collections.Specialized.StringCollection();
-            // Convert!
-            this.jobThreads = new Thread[this.numberOfConversionThread];
+            // Convert! A job runs until the end of its thread, even when it is already displayed as canceled.
             while (true)
             {
-                // Compute conversion flags.
-                ConversionFlags conversionFlags = ConversionFlags.None;
-                bool allJobAreFinished = true;
-                bool jobStarted = false;
-                int imageJobCount = 0;
-                int heavyJobCount = 0;
-                for (int jobIndex = 0; jobIndex < this.conversionJobs.Count; jobIndex++)
+                lock (this.runningJobs)
                 {
-                    ConversionJob conversionJob = this.conversionJobs[jobIndex];
-                    allJobAreFinished &= !(conversionJob.State == ConversionState.Ready || conversionJob.State == ConversionState.InProgress);
-
-                    if (conversionJob.State == ConversionState.InProgress)
+                    ConversionJob nextJob;
+                    while ((nextJob = pendingJobs.Find(this.CanStart)) != null)
                     {
-                        conversionFlags |= conversionJob.StateFlags;
-                        imageJobCount += conversionJob.Category == ConversionJobCategory.Image ? 1 : 0;
-                        heavyJobCount += conversionJob.Category == ConversionJobCategory.Heavy ? 1 : 0;
+                        pendingJobs.Remove(nextJob);
+                        this.runningJobs.Add(nextJob);
+                        Helpers.InstantiateThread(nextJob.GetType().Name, this.ExecuteConversionJob).Start(nextJob);
                     }
-                }
 
-                if (allJobAreFinished)
-                {
-                    break;
-                }
-
-                // Start job if possible.
-                for (int jobIndex = 0; jobIndex < this.conversionJobs.Count; jobIndex++)
-                {
-                    ConversionJob conversionJob = this.conversionJobs[jobIndex];
-                    if (conversionJob.State == ConversionState.Ready &&
-                        conversionJob.CanStartConversion(conversionFlags) &&
-                        (conversionJob.Category != ConversionJobCategory.Image || imageJobCount < this.numberOfImageConversionThread) &&
-                        (conversionJob.Category != ConversionJobCategory.Heavy || heavyJobCount < this.numberOfHeavyConversionThread))
+                    if (this.runningJobs.Count == 0)
                     {
-                        // Find a thread to execute the job.
-                        Thread jobThread = null;
-                        for (int threadIndex = 0; threadIndex < this.jobThreads.Length; threadIndex++)
-                        {
-                            Thread thread = this.jobThreads[threadIndex];
-                            if (thread == null || !thread.IsAlive)
-                            {
-                                jobThread = Helpers.InstantiateThread(conversionJob.GetType().Name, this.ExecuteConversionJob);
-                                this.jobThreads[threadIndex] = jobThread;
-                                break;
-                            }
-                        }
-
-                        if (jobThread != null)
-                        {
-                            jobThread.Start(conversionJob);
-
-                            while (conversionJob.State == ConversionState.Ready)
-                            {
-                                // Wait the launch of the conversion thread before launching any other thread.
-                                Thread.Sleep(1);
-                            }
-
-                            jobStarted = true;
-                        }
-
-                        if (!files.Contains(conversionJob.OutputFilePath))
-                        {
-                            files.Add(conversionJob.OutputFilePath);
-                        }
-
                         break;
                     }
-                }
 
-                if (!jobStarted)
-                {
-                    Thread.Sleep(20);
+                    // Woken up by the end of a job. The timeout is for the flags of a job, that can change before its end.
+                    Monitor.Wait(this.runningJobs, 100);
                 }
             }
 
             // Copy the output files to the clipboard
+            System.Collections.Specialized.StringCollection files = new System.Collections.Specialized.StringCollection();
+            foreach (ConversionJob conversionJob in this.conversionJobs)
+            {
+                if (conversionJob.State == ConversionState.Done && !files.Contains(conversionJob.FirstOutputFilePath))
+                {
+                    files.Add(conversionJob.FirstOutputFilePath);
+                }
+            }
+
             if (this.settingsService.Settings.CopyFilesInClipboardAfterConversion && files.Count > 0)
             {
                 Thread clipboardThread = Helpers.InstantiateThread("CopyFilesToClipboardThread", this.CopyFilesToClipboard);
@@ -181,42 +137,71 @@ namespace FileConverter.Services
                 clipboardThread.Start(files);
             }
 
-            bool allConversionsSucceed = true;
-            for (int index = 0; index < this.conversionJobs.Count; index++)
+            bool allConversionsSucceed = this.conversionJobs.TrueForAll(job => job.State == ConversionState.Done);
+            this.ConversionJobsTerminated?.Invoke(this, new ConversionJobsTerminatedEventArgs(allConversionsSucceed));
+        }
+
+        private bool CanStart(ConversionJob conversionJob)
+        {
+            if (this.runningJobs.Count >= this.numberOfConversionThread)
             {
-                allConversionsSucceed &= this.conversionJobs[index].State == ConversionState.Done;
+                return false;
             }
 
-            if (this.ConversionJobsTerminated != null)
+            ConversionFlags conversionFlags = ConversionFlags.None;
+            int sameCategoryCount = 0;
+            foreach (ConversionJob runningJob in this.runningJobs)
             {
-                this.ConversionJobsTerminated.Invoke(this, new ConversionJobsTerminatedEventArgs(allConversionsSucceed));
+                conversionFlags |= runningJob.StateFlags;
+                sameCategoryCount += runningJob.Category == conversionJob.Category ? 1 : 0;
+            }
+
+            if (!conversionJob.CanStartConversion(conversionFlags))
+            {
+                return false;
+            }
+
+            switch (conversionJob.Category)
+            {
+                case ConversionJobCategory.Image:
+                    return sameCategoryCount < this.numberOfImageConversionThread;
+
+                case ConversionJobCategory.Heavy:
+                    return sameCategoryCount < this.numberOfHeavyConversionThread;
+
+                default:
+                    return true;
             }
         }
 
         private void ExecuteConversionJob(object parameter)
         {
-            ConversionJob conversionJob = parameter as ConversionJob;
-            if (conversionJob == null)
-            {
-                throw new System.ArgumentException("The parameter must be a conversion job.", nameof(parameter));
-            }
-
-            if (conversionJob.State != ConversionState.Ready)
-            {
-                Debug.LogError("Fail to execute conversion job.");
-                return;
-            }
-
+            ConversionJob conversionJob = (ConversionJob)parameter;
             try
             {
-                conversionJob.StartConversion();
+                if (conversionJob.IsPreparationSlow)
+                {
+                    conversionJob.PrepareConversion();
+                }
+
+                if (conversionJob.State == ConversionState.Ready)
+                {
+                    conversionJob.StartConversion();
+                }
             }
             catch (Exception exception)
             {
                 Debug.LogError($"Failure during conversion: {exception}");
             }
+            finally
+            {
+                lock (this.runningJobs)
+                {
+                    this.runningJobs.Remove(conversionJob);
+                    Monitor.Pulse(this.runningJobs);
+                }
+            }
         }
-
         private void CopyFilesToClipboard(object _filePaths)
         {
             try

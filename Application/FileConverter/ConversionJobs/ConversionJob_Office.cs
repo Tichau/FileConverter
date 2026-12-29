@@ -26,6 +26,9 @@ namespace FileConverter.ConversionJobs
             get;
         }
 
+        // The number of images depends on the number of pages, that only the Office application knows.
+        public override bool IsPreparationSlow => this.ConversionPreset.OutputType != OutputType.Pdf;
+
         protected override bool IsCancelable() => false;
 
         protected override void Initialize()

@@ -102,7 +102,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Can not compile the test of the queue.' }
 Copy-Item "$exe.config" "$env:RUNNER_TEMP\queue\queue-test.exe.config"
 $queueFiles = (New-Item -ItemType Directory "$env:RUNNER_TEMP\queue-files").FullName
 # They mostly wait, so run them at the same time.
-$queues = foreach ($test in 0..2) { Start-Process "$env:RUNNER_TEMP\queue\queue-test.exe" -ArgumentList "`"$queueFiles`" $test" -RedirectStandardOutput "$env:RUNNER_TEMP\queue$test.txt" -PassThru }
+$queues = foreach ($test in 0..3) { Start-Process "$env:RUNNER_TEMP\queue\queue-test.exe" -ArgumentList "`"$queueFiles`" $test" -RedirectStandardOutput "$env:RUNNER_TEMP\queue$test.txt" -PassThru }
 $null = $queues.Handle # Needed to get the exit codes.
 
 # Replace Ghostscript by an application that never ends, to check that a bad document doesn't block the other files.

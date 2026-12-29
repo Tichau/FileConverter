@@ -247,7 +247,7 @@ namespace FileConverter.ConversionJobs
         {
             Diagnostics.Debug.Log($"Execute command: {this.ffmpegProcessStartInfo.FileName} {arguments}.");
             this.ffmpegProcessStartInfo.Arguments = arguments;
-            using (Process process = Process.Start(this.ffmpegProcessStartInfo))
+            using (Process process = this.StartFFMPEG())
             {
                 process.OutputDataReceived += (sender, eventArgs) => { };
                 process.BeginOutputReadLine();
@@ -255,16 +255,12 @@ namespace FileConverter.ConversionJobs
                 string line;
                 while ((line = process.StandardError.ReadLine()) != null)
                 {
-                    if (this.CancelIsRequested && !process.HasExited)
-                    {
-                        process.Kill();
-                    }
 
                     Diagnostics.Debug.Log($"ffmpeg output: {line}");
                     onOutput(line);
                 }
 
-                process.WaitForExit();
+                this.WaitForFFMPEG(process);
                 return process.ExitCode;
             }
         }

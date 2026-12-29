@@ -59,7 +59,13 @@ namespace FileConverter.ConversionJobs
             this.initialInputPath = inputFilePath;
             this.InputFilePath = inputFilePath;
             this.ConversionPreset = conversionPreset;
-            this.UserState = Properties.Resources.ConversionStatePrepareConversion;
+            this.UserState = Properties.Resources.ConversionStateInQueue;
+
+            // Known before the preparation, that can already read the drive while the queue looks for other jobs to start.
+            if (PathHelpers.IsOnCDDrive(inputFilePath))
+            {
+                this.StateFlags = ConversionFlags.CdDriveExtraction;
+            }
         }
 
         public event PropertyChangedEventHandler PropertyChanged;
@@ -82,7 +88,8 @@ namespace FileConverter.ConversionJobs
             {
                 if (this.OutputFilePaths == null || this.OutputFilePaths.Length == 0)
                 {
-                    return string.Empty;
+                    // Not known yet: identify the job by its input file.
+                    return this.InputFilePath;
                 }
 
                 if (this.CurrentOutputFilePathIndex < 0)
@@ -98,6 +105,11 @@ namespace FileConverter.ConversionJobs
                 return this.OutputFilePaths[this.CurrentOutputFilePathIndex];
             }
         }
+
+        /// <summary>
+        /// Gets the first output file, whatever the one being created.
+        /// </summary>
+        public string FirstOutputFilePath => this.OutputFilePaths == null || this.OutputFilePaths.Length == 0 ? this.InputFilePath : this.OutputFilePaths[0];
 
         public ConversionState State
         {
@@ -285,6 +297,12 @@ namespace FileConverter.ConversionJobs
         /// </summary>
         public virtual ConversionJobCategory Category => ConversionJobCategory.Default;
 
+        /// <summary>
+        /// Gets a value indicating whether the preparation opens the document, to count its pages. The queue then prepares the job only when it
+        /// starts, rather than opening every document before the first conversion.
+        /// </summary>
+        public virtual bool IsPreparationSlow => false;
+
         public virtual bool CanStartConversion(ConversionFlags conversionFlags)
         {
             return (conversionFlags & ConversionFlags.CdDriveExtraction) == 0;
@@ -292,6 +310,7 @@ namespace FileConverter.ConversionJobs
 
         public void PrepareConversion(params string[] outputFilePaths)
         {
+            this.UserState = Properties.Resources.ConversionStatePrepareConversion;
             this.PrepareConversionInternal(outputFilePaths);
 
             if (this.State == ConversionState.Failed)
@@ -409,12 +428,6 @@ namespace FileConverter.ConversionJobs
             }
 
             this.CurrentOutputFilePathIndex = 0;
-
-            // Check if the input file is located on a cd drive.
-            if (PathHelpers.IsOnCDDrive(this.InputFilePath))
-            {
-                this.StateFlags = ConversionFlags.CdDriveExtraction;
-            }
 
             try
             {

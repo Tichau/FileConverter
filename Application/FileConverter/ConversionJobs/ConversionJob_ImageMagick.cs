@@ -40,6 +40,8 @@ namespace FileConverter.ConversionJobs
 
         public override ConversionJobCategory Category => ConversionJobCategory.Image;
 
+        public override bool IsPreparationSlow => System.IO.Path.GetExtension(this.InputFilePath).ToLowerInvariant() == ".pdf";
+
         public static int GetPdfPageCount(string pdfFilePath)
         {
             try
@@ -130,7 +132,8 @@ namespace FileConverter.ConversionJobs
         {
             if (System.IO.Path.GetExtension(this.InputFilePath).ToLowerInvariant() == ".pdf")
             {
-                return ConversionJob_ImageMagick.GetPdfPageCount(this.InputFilePath);
+                this.pageCount = ConversionJob_ImageMagick.GetPdfPageCount(this.InputFilePath);
+                return this.pageCount;
             }
 
             return 1;
@@ -234,7 +237,12 @@ namespace FileConverter.ConversionJobs
 
             this.UserState = Properties.Resources.ConversionStateReadDocument;
 
-            this.pageCount = ConversionJob_ImageMagick.GetPdfPageCount(this.InputFilePath);
+            if (this.pageCount == 0)
+            {
+                // The output files come from another job: the pages have not been counted by the preparation.
+                this.pageCount = ConversionJob_ImageMagick.GetPdfPageCount(this.InputFilePath);
+            }
+
             if (this.pageCount > this.OutputFilePaths.Length)
             {
                 // Some pages would overwrite each other.
