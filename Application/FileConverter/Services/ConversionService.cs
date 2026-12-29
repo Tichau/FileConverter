@@ -207,7 +207,7 @@ namespace FileConverter.Services
             try
             {
                 System.Collections.Specialized.StringCollection FilePaths = _filePaths as System.Collections.Specialized.StringCollection;
-                System.Windows.Forms.Clipboard.SetFileDropList(FilePaths);
+                System.Windows.Clipboard.SetFileDropList(FilePaths);
                 Debug.Log("Output files copied to the clipboard:");
                 for (int index = 0; index < FilePaths.Count; index++)
                 {

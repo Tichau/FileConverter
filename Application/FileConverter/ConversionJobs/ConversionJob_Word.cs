@@ -8,12 +8,10 @@ namespace FileConverter.ConversionJobs
 
     using FileConverter.Diagnostics;
 
-    using Word = NetOffice.WordApi;
-
     public class ConversionJob_Word : ConversionJob_Office
     {
-        private Word.Document document;
-        private Word.Application application;
+        private dynamic document;
+        private dynamic application;
 
         private string intermediateFilePath = string.Empty;
         private ConversionJob pdf2ImageConversionJob = null;
@@ -44,7 +42,7 @@ namespace FileConverter.ConversionJobs
                 return 1;
             }
 
-            int pagesCount = this.document.ComputeStatistics(Word.Enums.WdStatistic.wdStatisticPages);
+            int pagesCount = this.document.ComputeStatistics(OfficeInterop.WordStatisticPages);
 
             return pagesCount;
         }
@@ -104,21 +102,20 @@ namespace FileConverter.ConversionJobs
             this.UserState = Properties.Resources.ConversionStateConversion;
 
             Debug.Log("Convert word document to pdf.");
-            // this.document.ExportAsFixedFormat(this.intermediateFilePath, Word.WdExportFormat.wdExportFormatPDF);
             this.document.ExportAsFixedFormat(this.intermediateFilePath, 
-                Word.Enums.WdExportFormat.wdExportFormatPDF, 
+                OfficeInterop.WordExportFormatPdf, 
                 false, 
-                Word.Enums.WdExportOptimizeFor.wdExportOptimizeForPrint, 
-                Word.Enums.WdExportRange.wdExportAllDocument, 
+                OfficeInterop.WordExportOptimizeForPrint, 
+                OfficeInterop.WordExportAllDocument, 
                 1, 1, 
-                Word.Enums.WdExportItem.wdExportDocumentContent, 
+                OfficeInterop.WordExportDocumentContent, 
                 true, 
                 true, 
-                Word.Enums.WdExportCreateBookmarks.wdExportCreateHeadingBookmarks, 
+                OfficeInterop.WordExportCreateHeadingBookmarks, 
                 true);
 
             Debug.Log($"Close word document '{this.InputFilePath}'.");
-            this.document.Close(Word.Enums.WdSaveOptions.wdDoNotSaveChanges);
+            this.document.Close(OfficeInterop.WordDoNotSaveChanges);
             this.document = null;
 
             this.ReleaseOfficeApplicationInstanceIfNeeded();
@@ -164,9 +161,9 @@ namespace FileConverter.ConversionJobs
             // Initialize word application.
             Debug.Log("Instantiate word application via interop.");
             // Keep the application first, to be able to quit it if one of the settings is refused.
-            this.application = new Word.Application();
+            this.application = OfficeInterop.CreateApplication("Word");
             this.application.Visible = false;
-            this.application.DisplayAlerts = Word.Enums.WdAlertLevel.wdAlertsNone;
+            this.application.DisplayAlerts = OfficeInterop.WordAlertsNone;
         }
 
         protected override void ReleaseOfficeApplicationInstanceIfNeeded()
@@ -180,24 +177,26 @@ namespace FileConverter.ConversionJobs
             try
             {
                 // The document is still opened when the conversion failed.
-                this.document?.Close(Word.Enums.WdSaveOptions.wdDoNotSaveChanges);
+                this.document?.Close(OfficeInterop.WordDoNotSaveChanges);
             }
             catch (Exception exception)
             {
                 Debug.Log($"Can't close word document: {exception}.");
             }
 
+            // The application only ends when nothing references its document either.
+            this.document = null;
+
             try
             {
-                this.application.Quit(Word.Enums.WdSaveOptions.wdDoNotSaveChanges);
-                this.application.Dispose();
+                this.application.Quit(OfficeInterop.WordDoNotSaveChanges);
+                OfficeInterop.Release(this.application);
             }
             catch (Exception exception)
             {
                 Debug.Log($"Can't quit word application: {exception}.");
             }
 
-            this.document = null;
             this.application = null;
         }
 
@@ -237,7 +236,7 @@ namespace FileConverter.ConversionJobs
             {
                 Debug.Log($"Load word document '{this.InputFilePath}'.");
 
-                this.document = this.application.Documents.Open(this.InputFilePath, System.Reflection.Missing.Value, true);
+                this.document = this.application.Documents.Open(this.InputFilePath, Type.Missing, true);
             }
 
             return this.document != null;

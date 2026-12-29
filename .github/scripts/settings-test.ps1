@@ -10,7 +10,7 @@ Add-Type -Namespace Native -Name Mouse -MemberDefinition @'
 [Native.Mouse]::SetProcessDPIAware() | Out-Null
 $automation = [Windows.Automation.AutomationElement]
 $tree = [Windows.Automation.TreeScope]::Descendants
-$settingsPath = "$env:LOCALAPPDATA\FileConverter\Settings.user.xml"
+$settingsPath = "$dataFolder\Settings.user.xml"
 
 # Same as the end of an installation: the default presets are added to the ones of the user.
 function Complete-Installation {

@@ -7,17 +7,11 @@ namespace FileConverter
     using System.IO;
     using System.Xml.Serialization;
 
-    public class Registry : IDisposable
+    public class Registry
     {
         private static Registry instance;
 
         private Dictionary<string, string> registryEntries = new Dictionary<string, string>();
-
-        ~Registry()
-        {
-            this.Dispose();
-            Registry.instance = null;
-        }
 
         [XmlElement("Entry")]
         public Entry[] SerializableEntries
@@ -125,6 +119,7 @@ namespace FileConverter
             {
                 string stringValue = (string)System.Convert.ChangeType(value, typeof(string));
                 registry.registryEntries[key] = stringValue;
+                registry.Save();
             }
             catch (Exception exception)
             {
@@ -132,9 +127,8 @@ namespace FileConverter
             }
         }
 
-        public void Dispose()
+        private void Save()
         {
-            // SAVE
             string registryFilePath = Registry.GetUserRegistryFilePath;
 
             try
@@ -143,7 +137,8 @@ namespace FileConverter
             }
             catch (Exception exception)
             {
-                Diagnostics.Debug.LogError($"Fail to save registry. {exception.Message}");
+                // Not displayed: nothing important is lost, and another instance is probably saving it.
+                Diagnostics.Debug.Log($"Fail to save registry. {exception.Message}");
             }
         }
         

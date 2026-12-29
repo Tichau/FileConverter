@@ -1,4 +1,4 @@
-﻿// <copyright file="Helpers.cs" company="AAllard">License: http://www.gnu.org/licenses/gpl.html GPL version 3.</copyright>
+// <copyright file="Helpers.cs" company="AAllard">License: http://www.gnu.org/licenses/gpl.html GPL version 3.</copyright>
 
 namespace FileConverter
 {
@@ -6,13 +6,12 @@ namespace FileConverter
     using System.Collections.Generic;
     using System.Globalization;
     using System.IO;
-    using System.Reflection;
+    using System.Diagnostics;
     using System.Threading;
+    using System.Threading.Tasks;
 
     using FileConverter.ConversionJobs;
     using FileConverter.Services;
-
-    using SharpShell.Helpers;
 
     using Microsoft.Win32;
     using CommunityToolkit.Mvvm.DependencyInjection;
@@ -123,20 +122,7 @@ namespace FileConverter
 
             Diagnostics.Debug.Log($"Install and register shell extension: {shellExtensionPath}.");
 
-            var regasm = new RegAsm();
-            var success = regasm.Register64(shellExtensionPath, true);
-            if (success)
-            {
-                Diagnostics.Debug.Log($"{shellExtensionPath} installed and registered.");
-                Diagnostics.Debug.Log(regasm.StandardOutput);
-                return true;
-            }
-            else
-            {
-                Diagnostics.Debug.LogError(errorCode: 0x05, $"{shellExtensionPath} failed to register.");
-                Diagnostics.Debug.LogError(regasm.StandardError);
-                return false;
-            }
+            return Helpers.RunRegAsm($"/codebase \"{shellExtensionPath}\"");
         }
 
         public static bool UnregisterExtension(string shellExtensionPath)
@@ -155,36 +141,44 @@ namespace FileConverter
 
             Diagnostics.Debug.Log($"Unregister and uninstall shell extension: {shellExtensionPath}.");
 
-            var regasm = new RegAsm();
-            var success = regasm.Unregister64(shellExtensionPath);
-            if (success)
+            return Helpers.RunRegAsm($"/unregister \"{shellExtensionPath}\"");
+        }
+
+        /// <summary>
+        /// The extension uses the .NET Framework: register it with the tool of this framework, that is included in Windows.
+        /// </summary>
+        private static bool RunRegAsm(string arguments)
+        {
+            string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Microsoft.NET\Framework64\v4.0.30319\regasm.exe");
+            ProcessStartInfo startInfo = new ProcessStartInfo(path, $"/nologo {arguments}")
             {
-                Diagnostics.Debug.Log($"{shellExtensionPath} uninstalled.");
-                Diagnostics.Debug.Log(regasm.StandardOutput);
-                return true;
-            }
-            else
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            };
+
+            using (Process process = Process.Start(startInfo))
             {
-                Diagnostics.Debug.LogError(errorCode: 0x05, $"{shellExtensionPath} failed to uninstall.");
-                Diagnostics.Debug.LogError(regasm.StandardError);
+                Task<string> error = process.StandardError.ReadToEndAsync();
+                Diagnostics.Debug.Log(process.StandardOutput.ReadToEnd());
+                process.WaitForExit();
+                if (process.ExitCode == 0)
+                {
+                    return true;
+                }
+
+                Diagnostics.Debug.LogError(errorCode: 0x05, $"The registration of the extension failed: {error.Result}");
                 return false;
             }
         }
-
         public static IEnumerable<CultureInfo> GetSupportedCultures()
         {
-            // Get all cultures.
-            CultureInfo[] cultures = CultureInfo.GetCultures(CultureTypes.AllCultures);
-
-            // Find the location where application installed.
-            string exeLocation = Path.GetDirectoryName(Uri.UnescapeDataString(new UriBuilder(Assembly.GetExecutingAssembly().CodeBase).Path));
-
-            // Return all culture for which satellite folder found with culture code.
-            foreach (CultureInfo cultureInfo in cultures)
+            // Look for the folders: CultureInfo.GetCultures doesn't contain some valid names, like zh-CN.
+            foreach (string folder in Directory.GetDirectories(AppContext.BaseDirectory))
             {
-                if (!string.IsNullOrEmpty(cultureInfo.Name) && Directory.Exists(Path.Combine(exeLocation, "Languages", cultureInfo.Name)))
+                if (File.Exists(Path.Combine(folder, "FileConverter.resources.dll")))
                 {
-                    yield return cultureInfo;
+                    yield return CultureInfo.GetCultureInfo(Path.GetFileName(folder));
                 }
             }
         }

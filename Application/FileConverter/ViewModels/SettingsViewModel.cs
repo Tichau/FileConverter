@@ -65,7 +65,7 @@ namespace FileConverter.ViewModels
         {
             this.getChangeLogContentCommand = new RelayCommand(this.DownloadChangeLogAction);
             this.checkForUpgradeCommand = new AsyncRelayCommand(this.CheckForUpgrade);
-            this.openUrlCommand = new RelayCommand<string>((url) => Process.Start(url));
+            this.openUrlCommand = new RelayCommand<string>((url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }));
             this.createFolderCommand = new RelayCommand(this.CreateFolder);
             this.newPresetCommand = new RelayCommand(() => this.AddNewPreset(false));
             this.duplicatePresetCommand = new RelayCommand(() => this.AddNewPreset(true), this.CanDuplicateSelectedPreset);

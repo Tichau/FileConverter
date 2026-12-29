@@ -106,7 +106,7 @@ namespace FileConverterExtension
             ToolStripMenuItem fileConverterItem = new ToolStripMenuItem
             {
                 Text = "File Converter",
-                Image = new Icon(Properties.Resources.ApplicationIcon, SystemInformation.SmallIconSize).ToBitmap(),
+                Image = LoadIcon("ApplicationIcon"),
             };
 
             int menuItemIndex = 0;
@@ -126,7 +126,7 @@ namespace FileConverterExtension
                             {
                                 Name = folder,
                                 Text = folder,
-                                Image = new Icon(Properties.Resources.FolderIcon, SystemInformation.SmallIconSize).ToBitmap(),
+                                Image = LoadIcon("FolderIcon"),
                             };
 
                             root.DropDownItems.Add(folderItem);
@@ -163,7 +163,7 @@ namespace FileConverterExtension
 
                 if (displayPresetIcons)
                 {
-                    subItem.Image = new Icon(Properties.Resources.PresetIcon, SystemInformation.SmallIconSize).ToBitmap();
+                    subItem.Image = LoadIcon("PresetIcon");
                 }
 
                 root.DropDownItems.Add(subItem);
@@ -179,7 +179,7 @@ namespace FileConverterExtension
                 ToolStripMenuItem subItem = new ToolStripMenuItem
                 {
                     Text = "Configure presets...",
-                    Image = new Icon(Properties.Resources.SettingsIcon, SystemInformation.SmallIconSize).ToBitmap(),
+                    Image = LoadIcon("SettingsIcon"),
                 };
 
                 fileConverterItem.DropDownItems.Add(subItem);
@@ -189,6 +189,15 @@ namespace FileConverterExtension
             menu.Items.Add(fileConverterItem);
 
             return menu;
+        }
+
+        private static Bitmap LoadIcon(string name)
+        {
+            using (Stream stream = typeof(FileConverterExtension).Assembly.GetManifestResourceStream(name + ".ico"))
+            using (Icon icon = new Icon(stream, SystemInformation.SmallIconSize))
+            {
+                return icon.ToBitmap();
+            }
         }
 
         private void RefreshExtensionCacheFromSelectedItems()

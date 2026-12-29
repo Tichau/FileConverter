@@ -1,5 +1,12 @@
-# Functions shared by the tests of the installer. Meant for a CI machine: they overwrite the user settings.
+# Functions shared by the tests of the installer. Meant for a CI machine: without Use-TestDataFolder, they overwrite the user settings.
 $ErrorActionPreference = 'Stop'
+
+$dataFolder = if ($env:FILECONVERTER_DATA_FOLDER) { $env:FILECONVERTER_DATA_FOLDER } else { "$env:LOCALAPPDATA\FileConverter" }
+
+# Keep the settings and the logs of the tests in their own folder.
+function Use-TestDataFolder {
+    $env:FILECONVERTER_DATA_FOLDER = $script:dataFolder = "$env:RUNNER_TEMP\data"
+}
 
 function Preset($name, $type, $extension, $action, $settings) {
     $xml = ($settings.GetEnumerator() | ForEach-Object { "<Settings Key=`"$($_.Key)`" Value=`"$($_.Value)`" />" }) -join ''
@@ -7,13 +14,14 @@ function Preset($name, $type, $extension, $action, $settings) {
 }
 
 function Set-UserSettings($simultaneousConversions, $presets) {
-    New-Item -ItemType Directory "$env:LOCALAPPDATA\FileConverter" -Force | Out-Null
-    Set-Content "$env:LOCALAPPDATA\FileConverter\Settings.user.xml" "<?xml version=`"1.0`" encoding=`"utf-8`"?><Settings SerializationVersion=`"4`"><MaximumNumberOfSimultaneousConversions>$simultaneousConversions</MaximumNumberOfSimultaneousConversions>$($presets -join '')<ExitApplicationWhenConversionsFinished>true</ExitApplicationWhenConversionsFinished><DurationBetweenEndOfConversionsAndApplicationExit>0</DurationBetweenEndOfConversionsAndApplicationExit><CheckUpgradeAtStartup>false</CheckUpgradeAtStartup></Settings>"
+    New-Item -ItemType Directory $dataFolder -Force | Out-Null
+    Set-Content "$dataFolder\Settings.user.xml" "<?xml version=`"1.0`" encoding=`"utf-8`"?><Settings SerializationVersion=`"4`"><MaximumNumberOfSimultaneousConversions>$simultaneousConversions</MaximumNumberOfSimultaneousConversions>$($presets -join '')<ExitApplicationWhenConversionsFinished>true</ExitApplicationWhenConversionsFinished><DurationBetweenEndOfConversionsAndApplicationExit>0</DurationBetweenEndOfConversionsAndApplicationExit><CheckUpgradeAtStartup>false</CheckUpgradeAtStartup></Settings>"
 }
 
 # Download the installer of the build job of this run and return its path. The tests start at the same time as the build and call this
 # function once they are prepared, rather than waiting for the end of the build to start.
 function Wait-Installer {
+    if ($env:FILECONVERTER_INSTALLER) { return $env:FILECONVERTER_INSTALLER }
     $run = "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
     $deadline = (Get-Date).AddMinutes(15)
     for ($i = 0; -not $artifact; $i++) {

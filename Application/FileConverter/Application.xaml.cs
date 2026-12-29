@@ -35,13 +35,6 @@ namespace FileConverter
 
     public partial class Application : System.Windows.Application
     {
-        private static readonly Version Version = new Version()
-                                                      {
-                                                          Major = 2,
-                                                          Minor = 4,
-                                                          Patch = 4,
-                                                      };
-
         private bool needToRunConversionThread;
         private bool cancelAutoExit;
         private bool isSessionEnding;
@@ -55,7 +48,7 @@ namespace FileConverter
 
         public event EventHandler<ApplicationTerminateArgs> OnApplicationTerminate;
 
-        public static Version ApplicationVersion => Application.Version;
+        public static Version ApplicationVersion { get; } = Application.GetVersion();
 
         public static bool IsInAdmininstratorPrivileges
         {
@@ -96,11 +89,15 @@ namespace FileConverter
 
             if (this.needToRunConversionThread)
             {
-                navigationService.Show(Pages.Main);
+                // The conversions can end before the display of these windows.
+                this.cancelAutoExit = this.showSettings || this.verbose;
 
+                // Start before displaying the window, that takes longer than a lot of conversions.
                 IConversionService conversionService = Ioc.Default.GetRequiredService<IConversionService>();
                 conversionService.ConversionJobsTerminated += this.ConversionService_ConversionJobsTerminated;
                 conversionService.ConvertFilesAsync();
+
+                navigationService.Show(Pages.Main);
             }
 
             if (this.showSettings)
@@ -182,6 +179,12 @@ namespace FileConverter
             this.Shutdown();
         }
 
+        private static Version GetVersion()
+        {
+            System.Version version = typeof(Application).Assembly.GetName().Version;
+            return new Version { Major = version.Major, Minor = version.Minor, Patch = version.Build };
+        }
+
         private void RegisterServices()
         {
             var services = new ServiceCollection();
@@ -223,11 +226,7 @@ namespace FileConverter
 
         private void Initialize()
         {
-#if BUILD32
-            Diagnostics.Debug.Log("File Converter v" + ApplicationVersion.ToString() + " (32 bits)");
-#else
             Diagnostics.Debug.Log("File Converter v" + ApplicationVersion.ToString() + " (64 bits)");
-#endif
 
             // Retrieve arguments.
             Debug.Log("Retrieve arguments...");

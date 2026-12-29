@@ -4,8 +4,9 @@ namespace FileConverter.Services
 {
     using System;
     using System.IO;
-    using System.Net;
+    using System.Net.Http;
     using System.Security.Cryptography;
+    using System.Threading;
     using System.Threading.Tasks;
     using System.Xml;
     using System.Xml.Serialization;
@@ -25,12 +26,13 @@ namespace FileConverter.Services
 
         private static readonly TimeSpan VersionDownloadTimeout = TimeSpan.FromSeconds(30);
 
-        private readonly object downloadProgressLock = new object();
+        // Without receiving anything, not for the whole file.
+        private static readonly TimeSpan InstallerDownloadTimeout = TimeSpan.FromMinutes(2);
+
+        // The timeouts are set for each request.
+        private static readonly HttpClient HttpClient = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
 
         private UpgradeVersionDescription upgradeVersionDescription;
-
-        // The web client of the current transfer, null when there is none.
-        private WebClient installerWebClient;
 
         // Kept open from the check of the installer until the application exits, so that nothing can change the file before it runs.
         private FileStream checkedInstaller;
@@ -114,16 +116,10 @@ namespace FileConverter.Services
             Uri uri = new Uri(UpgradeService.BaseURI + "CHANGELOG.md");
             try
             {
-                // The settings and the upgrade window can both download the change log: a web client doesn't support concurrent operations.
-                using (WebClient client = new WebClient())
-                using (Stream stream = await client.OpenReadTaskAsync(uri))
-                using (StreamReader reader = new StreamReader(stream))
-                {
-                    string changeLog = await reader.ReadToEndAsync();
+                string changeLog = await HttpClient.GetStringAsync(uri);
 
-                    // A check can have replaced the description in the meantime.
-                    this.UpgradeVersionDescription.ChangeLog = changeLog;
-                }
+                // A check can have replaced the description in the meantime.
+                this.UpgradeVersionDescription.ChangeLog = changeLog;
             }
             catch (Exception)
             {
@@ -167,25 +163,12 @@ namespace FileConverter.Services
 
         private async Task<UpgradeVersionDescription> DownloadLatestVersionDescription()
         {
-#if BUILD32
-            Uri uri = new Uri(UpgradeService.BaseURI + "version (x86).xml");
-#else
-            Uri uri = new Uri(UpgradeService.BaseURI + "version.xml");
-#endif
-
             byte[] content;
-            using (WebClient client = new WebClient())
+            using (CancellationTokenSource timeout = new CancellationTokenSource(UpgradeService.VersionDownloadTimeout))
             {
-                // The asynchronous requests have no timeout, and look for the address of the server before returning: don't block the main thread.
-                Task<byte[]> download = Task.Run(() => client.DownloadDataTaskAsync(uri));
-                if (await Task.WhenAny(download, Task.Delay(UpgradeService.VersionDownloadTimeout)) != download)
-                {
-                    // Cancelling can wait for the end of the search of the proxy.
-                    _ = Task.Run(() => client.CancelAsync());
-                    throw new TimeoutException("The server doesn't answer.");
-                }
-
-                content = await download;
+                // The search of the proxy can block the thread that starts the request.
+                Uri uri = new Uri(UpgradeService.BaseURI + "version.xml");
+                content = await Task.Run(() => HttpClient.GetByteArrayAsync(uri, timeout.Token));
             }
 
             XmlRootAttribute xmlRoot = new XmlRootAttribute
@@ -233,9 +216,6 @@ namespace FileConverter.Services
             this.UpgradeVersionDescription.InstallerDownloadInProgress = true;
             this.UpgradeVersionDescription.InstallerDownloadProgress = 0;
 
-            // Source: https://stackoverflow.com/questions/2859790/the-request-was-aborted-could-not-create-ssl-tls-secure-channel#2904963
-            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
-
             // Download from the thread pool: at exit, the application blocks the main thread until the end of the download, so
             // nothing here should need the main thread to complete.
             await Task.Run(() => this.DownloadInstallerFile(installerFolder, installerPath));
@@ -250,20 +230,7 @@ namespace FileConverter.Services
                 UpgradeService.DeleteOldInstallers();
                 Directory.CreateDirectory(installerFolder);
 
-                // Don't share the web client with the change log download, it doesn't support concurrent operations.
-                using (WebClient client = new WebClient())
-                {
-                    client.DownloadProgressChanged += this.WebClient_DownloadProgressChanged;
-                    this.SetInstallerWebClient(client);
-                    try
-                    {
-                        await client.DownloadFileTaskAsync(new Uri(this.UpgradeVersionDescription.InstallerURL), installerPath);
-                    }
-                    finally
-                    {
-                        this.SetInstallerWebClient(null);
-                    }
-                }
+                await this.DownloadFile(new Uri(this.UpgradeVersionDescription.InstallerURL), installerPath);
 
                 this.checkedInstaller = this.OpenCheckedInstaller(installerPath);
 
@@ -350,23 +317,30 @@ namespace FileConverter.Services
             }
         }
 
-        private void SetInstallerWebClient(WebClient client)
+        private async Task DownloadFile(Uri uri, string path)
         {
-            lock (this.downloadProgressLock)
+            using (CancellationTokenSource timeout = new CancellationTokenSource(UpgradeService.InstallerDownloadTimeout))
+            using (HttpResponseMessage response = await HttpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, timeout.Token))
             {
-                this.installerWebClient = client;
-            }
-        }
-
-        private void WebClient_DownloadProgressChanged(object sender, DownloadProgressChangedEventArgs eventArgs)
-        {
-            // Events are raised from the thread pool, a late one should not override a more recent progress or the result.
-            lock (this.downloadProgressLock)
-            {
-                if (sender != null && sender == this.installerWebClient &&
-                    eventArgs.ProgressPercentage > this.UpgradeVersionDescription.InstallerDownloadProgress)
+                // It is only for the headers.
+                timeout.CancelAfter(Timeout.InfiniteTimeSpan);
+                response.EnsureSuccessStatusCode();
+                long? length = response.Content.Headers.ContentLength;
+                using (Stream source = await response.Content.ReadAsStreamAsync())
+                using (FileStream destination = File.Create(path))
                 {
-                    this.UpgradeVersionDescription.InstallerDownloadProgress = eventArgs.ProgressPercentage;
+                    byte[] buffer = new byte[128 * 1024];
+                    long downloaded = 0;
+                    int read;
+                    while ((read = await source.ReadAsync(buffer).AsTask().WaitAsync(UpgradeService.InstallerDownloadTimeout)) > 0)
+                    {
+                        await destination.WriteAsync(buffer.AsMemory(0, read));
+                        downloaded += read;
+                        if (length > 0)
+                        {
+                            this.UpgradeVersionDescription.InstallerDownloadProgress = (int)(downloaded * 100 / length.Value);
+                        }
+                    }
                 }
             }
         }

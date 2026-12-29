@@ -18,7 +18,7 @@ concurrency:
 jobs:
   build:
     runs-on: windows-2022
-    timeout-minutes: 15
+    timeout-minutes: 20
     outputs:
       new-version: ${{ steps.version.outputs.new }}
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
@@ -37,7 +37,9 @@ jobs:
           echo "Version $version, not published yet: $new"
           echo "new=$new" >> "$GITHUB_OUTPUT"
 
-      - uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
 
       # Release builds import this untracked file to sign the installer. An empty project produces an unsigned one.
       - name: Disable installer signing
@@ -48,28 +50,19 @@ jobs:
       # This condition must cover the one of the publish job.
       - name: Build
         run: >-
-          msbuild FileConverter.sln -restore -m -p:Configuration=Release -p:Platform=x64 -verbosity:minimal
+          dotnet build FileConverter.sln -c Release -p:Platform=x64
           -p:DefaultCompressionLevel=${{ github.ref == 'refs/heads/integration' && steps.version.outputs.new == 'true' && 'medium' || 'none' }}
 
-      # Product.wxs lists the files to install by hand, so a new dependency is easily forgotten.
-      - name: Check that the installer contains every dll
+      - name: Unit tests
+        run: dotnet test Tests/FileConverter.Tests/FileConverter.Tests.csproj -c Release -p:Platform=x64 --no-build
+
+      # The smoke test compares this list with the content of the installer.
+      - name: List the published files
         shell: pwsh
         run: |
-          $product = Get-Content Installer/Product.wxs -Raw
-          $output = 'Application/FileConverter/bin/x64/Release'
-          $dlls = @(Get-ChildItem $output -Filter *.dll)
-          if ($dlls.Count -eq 0) { throw "No dll found in $output." }
-          # Only the x64 native ImageMagick library is needed.
-          $missing = $dlls.Name | Where-Object {
-            $_ -notmatch '^Magick\.Native-.*-(x86|arm64)\.dll$' -and -not $product.Contains(")$_`"")
-          }
-          if ($missing) { throw "Missing from Installer/Product.wxs: $($missing -join ', ')" }
-          Write-Host "All $($dlls.Count) dlls are accounted for."
-
-          # The smoke test compares this list with the content of the installer.
-          $root = (Resolve-Path $output).Path
-          Get-ChildItem "$root/Languages" -Recurse -File | ForEach-Object { $_.FullName.Substring($root.Length) } |
-            Set-Content Installer/bin/x64/Release/languages.txt
+          $root = (Resolve-Path Application/FileConverter/bin/x64/Release/publish).Path
+          Get-ChildItem $root -Recurse -File -Exclude *.pdb | ForEach-Object { $_.FullName.Substring($root.Length + 1) } |
+            Set-Content Installer/bin/x64/Release/files.txt
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         id: upload
@@ -77,7 +70,7 @@ jobs:
           name: FileConverter-setup-unsigned
           path: |
             Installer/bin/x64/Release/*.msi
-            Installer/bin/x64/Release/languages.txt
+            Installer/bin/x64/Release/files.txt
           if-no-files-found: error
           compression-level: 1
           overwrite: true # When a failed build is run again.

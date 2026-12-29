@@ -8,16 +8,14 @@ namespace FileConverter.ConversionJobs
 
     using FileConverter.Diagnostics;
 
-    using PowerPoint = NetOffice.PowerPointApi;
-
     public class ConversionJob_PowerPoint : ConversionJob_Office
     {
         // PowerPoint is a single instance application: every job shares the same process, potentially with the user.
         private static readonly object PowerPointLock = new object();
         private static int activeApplicationCount = 0;
 
-        private PowerPoint.Presentation document;
-        private PowerPoint.Application application;
+        private dynamic document;
+        private dynamic application;
 
         private string intermediateFilePath = string.Empty;
         private ConversionJob pdf2ImageConversionJob = null;
@@ -106,9 +104,9 @@ namespace FileConverter.ConversionJobs
             Debug.Log("Convert PowerPoint document to pdf.");
             lock (PowerPointLock)
             {
-                // Don't use ExportAsFixedFormat: NetOffice calls it through late binding, and PowerPoint then rejects its
+                // Don't use ExportAsFixedFormat: it would be called through late binding, and PowerPoint then rejects its
                 // optional PrintRange parameter with a "Type mismatch" error.
-                this.document.SaveAs(this.intermediateFilePath, PowerPoint.Enums.PpSaveAsFileType.ppSaveAsPDF);
+                this.document.SaveAs(this.intermediateFilePath, OfficeInterop.PowerPointSaveAsPdf);
 
                 Debug.Log($"Close PowerPoint document '{this.InputFilePath}'.");
                 this.document.Close();
@@ -159,7 +157,7 @@ namespace FileConverter.ConversionJobs
             Debug.Log("Instantiate PowerPoint application via interop.");
             lock (PowerPointLock)
             {
-                this.application = new PowerPoint.Application();
+                this.application = OfficeInterop.CreateApplication("PowerPoint");
                 activeApplicationCount++;
             }
         }
@@ -186,19 +184,22 @@ namespace FileConverter.ConversionJobs
                     Debug.Log($"Can't close PowerPoint document: {exception}.");
                 }
 
+                // The application only ends when nothing references its document either.
+                this.document = null;
+
                 try
                 {
                     // Don't close PowerPoint if it is used by another job or by the user (it is only visible when the user opened it).
                     if (activeApplicationCount == 0 &&
                         this.application.Presentations.Count == 0 &&
-                        this.application.Visible != NetOffice.OfficeApi.Enums.MsoTriState.msoTrue)
+                        this.application.Visible != OfficeInterop.True)
                     {
                         hasQuit = true;
                         Debug.Log("Quit PowerPoint application via interop.");
                         this.application.Quit();
                     }
 
-                    this.application.Dispose();
+                    OfficeInterop.Release(this.application);
 
                     if (hasQuit)
                     {
@@ -210,7 +211,6 @@ namespace FileConverter.ConversionJobs
                     Debug.Log($"Can't release PowerPoint application: {exception}.");
                 }
 
-                this.document = null;
                 this.application = null;
             }
         }
@@ -272,7 +272,7 @@ namespace FileConverter.ConversionJobs
 
                 lock (PowerPointLock)
                 {
-                    this.document = this.application.Presentations.Open(this.InputFilePath, readOnly: NetOffice.OfficeApi.Enums.MsoTriState.msoTrue, untitled: NetOffice.OfficeApi.Enums.MsoTriState.msoFalse, withWindow: NetOffice.OfficeApi.Enums.MsoTriState.msoFalse);
+                    this.document = this.application.Presentations.Open(this.InputFilePath, OfficeInterop.True, OfficeInterop.False, OfficeInterop.False);
                 }
             }
 

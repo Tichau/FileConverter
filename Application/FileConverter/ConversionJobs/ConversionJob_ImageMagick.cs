@@ -17,7 +17,6 @@ namespace FileConverter.ConversionJobs
         private const float BaseDpiForPdfConversion = 200f;
         private const float MinimumPdfDpi = 72f;
         private const float MaximumPdfDpi = 600f;
-        private const int PdfPageCountTimeout = 60000;
         private const float HighPdfDpi = 300f;
         private const int MaximumPdfBatchSize = 4;
         private const int MaximumPdfBatchSizeForHugeFiles = 24;
@@ -25,6 +24,10 @@ namespace FileConverter.ConversionJobs
 
         private static readonly int PdfWorkerCount = Math.Min(4, Environment.ProcessorCount);
         private static readonly SemaphoreSlim PdfWorkers = new SemaphoreSlim(PdfWorkerCount);
+
+        // Modified by the tests.
+        internal static string GhostscriptPath = System.IO.Path.Combine(AppContext.BaseDirectory, "gswin64c.exe");
+        internal static int PdfPageCountTimeout = 60000;
 
         private bool isInputFilePdf;
         private MagickGeometry scaledSize;
@@ -68,9 +71,8 @@ namespace FileConverter.ConversionJobs
         /// </summary>
         private static int QueryPdfPageCount(string pdfFilePath)
         {
-            string applicationDirectory = System.IO.Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
             string path = pdfFilePath.Replace('\\', '/');
-            ProcessStartInfo startInfo = new ProcessStartInfo(System.IO.Path.Combine(applicationDirectory, "gswin64c.exe"))
+            ProcessStartInfo startInfo = new ProcessStartInfo(GhostscriptPath)
             {
                 Arguments = $"-q -dNODISPLAY -dBATCH -dNOPAUSE \"--permit-file-read={path}\" \"-sPdfPath={path}\" -c \"PdfPath (r) file runpdfbegin (PageCount:) print pdfpagecount = quit\"",
                 CreateNoWindow = true,
@@ -110,8 +112,7 @@ namespace FileConverter.ConversionJobs
 
         private static void InitializeGhostscript()
         {
-            string applicationDirectory = System.IO.Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location);
-            MagickNET.SetGhostscriptDirectory(applicationDirectory);
+            MagickNET.SetGhostscriptDirectory(AppContext.BaseDirectory);
         }
 
         protected override void Initialize()

@@ -1,15 +1,15 @@
-﻿<Project Sdk="WixToolset.Sdk/7.0.1">
+<Project Sdk="WixToolset.Sdk/7.0.1">
   <PropertyGroup>
     <!-- Accept the Open Source Maintenance Fee EULA of WiX: https://wixtoolset.org/osmf/ -->
     <AcceptEula>wix7</AcceptEula>
-    <ProductVersion>2.4.4</ProductVersion>
+    <DefineConstants>$(DefineConstants);Version=$(Version)</DefineConstants>
     <OutputName>FileConverter-setup</OutputName> <!-- https://github.com/firegiant/HeatWaveSupport/issues/73 -->
       <OutputPath>bin\$(Platform)\$(Configuration)\</OutputPath>
     <IntermediateOutputPath>obj\$(Platform)\$(Configuration)\</IntermediateOutputPath>
   </PropertyGroup>
   <Target Name="CollectSuggestedVisualStudioComponentIds" />
   <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
-    <DefineConstants>Debug</DefineConstants>
+    <DefineConstants>$(DefineConstants);Debug</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="WixToolset.NetFx.wixext" Version="7.0.1" />

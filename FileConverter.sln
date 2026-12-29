@@ -1,4 +1,4 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.7.34003.232
@@ -8,6 +8,12 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FileConverter", "Application\FileConverter\FileConverter.csproj", "{D27A76D2-43E4-43CC-9DA3-334B0B46F4E5}"
 EndProject
 Project("{B7DD6F7E-DEF8-4E67-B5B7-07EF123DB6F0}") = "Installer", "Installer\Installer.wixproj", "{F14673DF-DF38-44B4-AB1D-99A59182C24C}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tests", "Tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FileConverter.Tests", "Tests\FileConverter.Tests\FileConverter.Tests.csproj", "{BE73B8AB-8C98-4875-9924-810F08883143}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StuckProgram", "Tests\StuckProgram\StuckProgram.csproj", "{33C17B93-19F8-4BEA-A339-CAC1D8E5077D}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -24,12 +30,23 @@ Global
 		{D27A76D2-43E4-43CC-9DA3-334B0B46F4E5}.Release|x64.ActiveCfg = Release|x64
 		{D27A76D2-43E4-43CC-9DA3-334B0B46F4E5}.Release|x64.Build.0 = Release|x64
 		{F14673DF-DF38-44B4-AB1D-99A59182C24C}.Debug|x64.ActiveCfg = Debug|x64
-		{F14673DF-DF38-44B4-AB1D-99A59182C24C}.Debug|x64.Build.0 = Debug|x64
 		{F14673DF-DF38-44B4-AB1D-99A59182C24C}.Release|x64.ActiveCfg = Release|x64
 		{F14673DF-DF38-44B4-AB1D-99A59182C24C}.Release|x64.Build.0 = Release|x64
+		{BE73B8AB-8C98-4875-9924-810F08883143}.Debug|x64.ActiveCfg = Debug|x64
+		{BE73B8AB-8C98-4875-9924-810F08883143}.Debug|x64.Build.0 = Debug|x64
+		{BE73B8AB-8C98-4875-9924-810F08883143}.Release|x64.ActiveCfg = Release|x64
+		{BE73B8AB-8C98-4875-9924-810F08883143}.Release|x64.Build.0 = Release|x64
+		{33C17B93-19F8-4BEA-A339-CAC1D8E5077D}.Debug|x64.ActiveCfg = Debug|x64
+		{33C17B93-19F8-4BEA-A339-CAC1D8E5077D}.Debug|x64.Build.0 = Debug|x64
+		{33C17B93-19F8-4BEA-A339-CAC1D8E5077D}.Release|x64.ActiveCfg = Release|x64
+		{33C17B93-19F8-4BEA-A339-CAC1D8E5077D}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{BE73B8AB-8C98-4875-9924-810F08883143} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{33C17B93-19F8-4BEA-A339-CAC1D8E5077D} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {25886AE7-2150-459F-A25D-9BF3026508B3}

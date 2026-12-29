@@ -14,10 +14,6 @@
         "resolved": "7.0.1",
         "contentHash": "kylQIF5hIs+sQcdGdHABQ1Ums1c/oajFj1FgH3AF1x9KDPxZ+JuRJniECGsd4jCy0MrFpL5Qjv4T0Cs0DYkBQw=="
       }
-    },
-    "native,Version=v0.0/win": {},
-    "native,Version=v0.0/win-arm64": {},
-    "native,Version=v0.0/win-x64": {},
-    "native,Version=v0.0/win-x86": {}
+    }
   }
 }

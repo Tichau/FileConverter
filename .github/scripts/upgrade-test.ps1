@@ -25,7 +25,7 @@ Set-UserSettings 2 @(
     Preset 'Quarter' 'Webp' 'jpg' 'None' @{ ImageScale = '0.25'; ImageQuality = '80' }
     Preset 'ToMp4' 'Mp4' 'mkv' 'None' @{}
 )
-$settings = "$env:LOCALAPPDATA\FileConverter\Settings.user.xml"
+$settings = "$dataFolder\Settings.user.xml"
 
 Set-Content "$env:RUNNER_TEMP\report.ps" @'
 /Times-Roman findfont 11 scalefont setfont
@@ -38,25 +38,6 @@ Set-Content "$env:RUNNER_TEMP\report.ps" @'
 & Middleware/gs/gswin64c.exe -q -sDEVICE=pdfwrite -sPAPERSIZE=a4 -o "$env:RUNNER_TEMP\report.pdf" "$env:RUNNER_TEMP\report.ps"
 if ($LASTEXITCODE -ne 0) { throw 'Can not create the test document.' }
 
-# Load a translation from a program next to the application, with the same configuration. Only for information: it doesn't work with the
-# version 2.2 either, because nothing tells .NET to search in the Languages folder.
-Set-Content "$env:RUNNER_TEMP\language.cs" @'
-class Program
-{
-    static void Main()
-    {
-        var resources = new System.Resources.ResourceManager("FileConverter.Properties.Resources", System.Reflection.Assembly.Load("FileConverter"));
-        System.Console.Write(resources.GetString("ConversionStateFailed", new System.Globalization.CultureInfo("fr-FR")) != resources.GetString("ConversionStateFailed", System.Globalization.CultureInfo.InvariantCulture));
-    }
-}
-'@
-function Show-Translation($version, $folder) {
-    & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" -nologo "-out:$folder\language.exe" "$env:RUNNER_TEMP\language.cs"
-    Copy-Item "$folder\FileConverter.exe.config" "$folder\language.exe.config"
-    Write-Host "Version ${version}: translations loaded: $(& "$folder\language.exe")"
-    Remove-Item "$folder\language.exe", "$folder\language.exe.config"
-}
-
 & Middleware/ffmpeg/ffmpeg.exe -v error -f lavfi -i "testsrc2=s=1920x1080:d=2:r=30,noise=alls=12:allf=t" -f lavfi -i sine=d=2 -pix_fmt yuv420p -c:v libx264 -preset ultrafast -c:a aac "$env:RUNNER_TEMP\film.mkv"
 & Middleware/ffmpeg/ffmpeg.exe -v error -f lavfi -i "testsrc2=s=6000x4000,noise=alls=12" -frames:v 1 -q:v 3 "$env:RUNNER_TEMP\photo1.jpg"
 2..20 | ForEach-Object { Copy-Item "$env:RUNNER_TEMP\photo1.jpg" "$env:RUNNER_TEMP\photo$_.jpg" }
@@ -64,7 +45,6 @@ function Show-Translation($version, $folder) {
 $product = Install (Get-Version22) -AllowSkippedFiles
 $product | Format-List DisplayName, DisplayVersion
 Measure-Conversions $product.DisplayVersion "$installFolder\FileConverter.exe"
-Show-Translation $product.DisplayVersion $installFolder
 
 # Modify some default presets, like the settings window of this version. Without flac, To Flac is the same as in the version 1.2.3.
 [xml]$xml = Get-Content $settings -Raw
@@ -93,7 +73,6 @@ Measure-Conversions $products[0].DisplayVersion "$installFolder\FileConverter.ex
 Measure-Conversion 'new' "$installFolder\FileConverter.exe" 'Video of 2s, mkv to mp4' 'ToMp4' "$env:RUNNER_TEMP\film.mkv" 1
 (Get-Content $settings -Raw) -replace '<CopyStreamsWhenPossible>true', '<CopyStreamsWhenPossible>false' | Set-Content $settings
 Measure-Conversion 'new-without-copy' "$installFolder\FileConverter.exe" 'Video of 2s, mkv to mp4' 'ToMp4' "$env:RUNNER_TEMP\film.mkv" 1
-Show-Translation $products[0].DisplayVersion $installFolder
 
 # The explorer keeps the extension loaded during an upgrade, which deletes then creates the registry key: the menu must still find the
 # application. Use a copy, to not lock the installed file.

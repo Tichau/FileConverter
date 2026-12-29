@@ -1,18 +1,12 @@
 {
   "version": 1,
   "dependencies": {
-    ".NETFramework,Version=v4.8": {
+    "net10.0-windows7.0": {
       "CommunityToolkit.Mvvm": {
         "type": "Direct",
         "requested": "[8.4.2, )",
         "resolved": "8.4.2",
-        "contentHash": "WadCzGEc2U+3e20avRLng4qNtt4zoOGWrdUISqJWrHe3/FSnrYjuM5Sb4yQb09LhkBXrrI4Zt3dLKgRMbItsrg==",
-        "dependencies": {
-          "Microsoft.Bcl.AsyncInterfaces": "10.0.1",
-          "System.ComponentModel.Annotations": "5.0.0",
-          "System.Memory": "4.6.3",
-          "System.Runtime.CompilerServices.Unsafe": "6.1.2"
-        }
+        "contentHash": "WadCzGEc2U+3e20avRLng4qNtt4zoOGWrdUISqJWrHe3/FSnrYjuM5Sb4yQb09LhkBXrrI4Zt3dLKgRMbItsrg=="
       },
       "Magick.NET-Q16-AnyCPU": {
         "type": "Direct",
@@ -29,9 +23,7 @@
         "resolved": "11.0.1",
         "contentHash": "jP60yZEsYAVbGHSGHF8oi/QBdDo+X1D0iH21/19Wv5BcUxhCILwjNS3qMAn+IDLiAceN9wXCvBx1VWUaT6Z4YQ==",
         "dependencies": {
-          "Microsoft.Bcl.AsyncInterfaces": "11.0.1",
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1",
-          "System.Threading.Tasks.Extensions": "4.6.3"
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.1"
         }
       },
       "Microsoft.Xaml.Behaviors.Wpf": {
@@ -40,176 +32,18 @@
         "resolved": "1.1.161",
         "contentHash": "V20pH5zYDm6RPjqASdDiidUckWreGntPwDx1YUEMXiRqMVSHvypAiwSeET3ZwoJbFLMTsXXxqsoyhkNOB3Vp4Q=="
       },
-      "NetOfficeFw.Excel": {
-        "type": "Direct",
-        "requested": "[1.9.12, )",
-        "resolved": "1.9.12",
-        "contentHash": "cLgAS3fuZJTgAcGuLtOlvkm2j7iGVsugMe2y3SiD7wIgbsXGj2FelVKBAcqOLBhFSOw3eoWOH8p3mJePlOJ9KA==",
-        "dependencies": {
-          "NetOfficeFw.Core": "1.9.12",
-          "NetOfficeFw.Office": "1.9.12",
-          "NetOfficeFw.VBIDE": "1.9.12"
-        }
-      },
-      "NetOfficeFw.PowerPoint": {
-        "type": "Direct",
-        "requested": "[1.9.12, )",
-        "resolved": "1.9.12",
-        "contentHash": "+eMZiN8tZaDFlKf5pmCkxh18zWj2cuobHa62lFHctiD9yz2ArUNPyk/Uv+R/iqgeG+t6MZLeSA1m/SrXWZzftA==",
-        "dependencies": {
-          "NetOfficeFw.Core": "1.9.12",
-          "NetOfficeFw.Office": "1.9.12",
-          "NetOfficeFw.VBIDE": "1.9.12",
-          "stdole": "7.0.3300"
-        }
-      },
-      "NetOfficeFw.Word": {
-        "type": "Direct",
-        "requested": "[1.9.12, )",
-        "resolved": "1.9.12",
-        "contentHash": "9e0PhBLxOF1WIegsxvm/6r0d/D/0WNBy/ZoJm/yh5OBaaOWUcT2AOllCstnX9+zqC0kaAuGwMUD6CCOvFZ/9vQ==",
-        "dependencies": {
-          "NetOfficeFw.Core": "1.9.12",
-          "NetOfficeFw.Office": "1.9.12",
-          "NetOfficeFw.VBIDE": "1.9.12",
-          "stdole": "7.0.3300"
-        }
-      },
-      "SharpShell": {
-        "type": "Direct",
-        "requested": "[2.7.2, )",
-        "resolved": "2.7.2",
-        "contentHash": "2mExihaN8BBGG58xUrbdMwRjWlvcxCSFEZd30ChaO3rcTdlLQ9/aRaoqVJ/kIdz7pE+i+42wLQ83xOo7auTDFA=="
-      },
       "Magick.NET.Core": {
         "type": "Transitive",
         "resolved": "15.1.2",
         "contentHash": "M22/jgdjaHrV4Msda2fv3VHs1WPT1zfSzYtBSd2QBBJR37ovaK+pOEb0WDD3ouKfnaKR7ZyxsTbgbAJ07ARzBA=="
       },
-      "Microsoft.Bcl.AsyncInterfaces": {
-        "type": "Transitive",
-        "resolved": "11.0.1",
-        "contentHash": "Osa6UQkXbcAwUCKOUHQrIA+BhHp3y49IccCEE2ZYLwYbvdpPkIbrafd71Ry1psNLBz4pc729bbX1Gkrz/XVjFw==",
-        "dependencies": {
-          "System.Threading.Tasks.Extensions": "4.6.3"
-        }
-      },
       "Microsoft.Extensions.DependencyInjection.Abstractions": {
         "type": "Transitive",
         "resolved": "11.0.1",
-        "contentHash": "mvuQFlzKlwR+g6igrL1So6G1IpOCDwbAHe46fMoynN1nE9G9QS8v6AZYiefkUYS0wq91kr69AgMufn0MuvvDig==",
-        "dependencies": {
-          "Microsoft.Bcl.AsyncInterfaces": "11.0.1",
-          "System.Threading.Tasks.Extensions": "4.6.3"
-        }
-      },
-      "NetOfficeFw.Core": {
-        "type": "Transitive",
-        "resolved": "1.9.12",
-        "contentHash": "9nzxzfxuEp3nAmXSmtAqt1PvlyHtqPStBQCM6FuneO401SofI0mG6cPiSTRv92lrxjruNx5lQkrClSgcHogXZQ=="
-      },
-      "NetOfficeFw.Office": {
-        "type": "Transitive",
-        "resolved": "1.9.12",
-        "contentHash": "6Mlbn8Aa+O1VDnO6JmHe0qT+UmgEUCTubjIMT8ZK71coJvnpVPf+MzQKAeys75i2ZDImgPAWZXp6kDdS+NfN2w==",
-        "dependencies": {
-          "NetOfficeFw.Core": "1.9.12",
-          "stdole": "7.0.3300"
-        }
-      },
-      "NetOfficeFw.VBIDE": {
-        "type": "Transitive",
-        "resolved": "1.9.12",
-        "contentHash": "/cBYzZCFYa144CA+yfMpsZgxEbEnG7vru2FKX5fN4mtAf4snKupeGKtDi5VKLyqAhMLq6fojbdZlqQwrmnhjlg==",
-        "dependencies": {
-          "NetOfficeFw.Core": "1.9.12",
-          "NetOfficeFw.Office": "1.9.12"
-        }
-      },
-      "stdole": {
-        "type": "Transitive",
-        "resolved": "7.0.3300",
-        "contentHash": "p9WhjNp/gM2z80u+xNA1XXFek57iybUUJaDnQooKfdct3vGIpmDzLdL7Rq4ZmFzZc3LN3SFs5bRIE7j/+gLn5Q=="
-      },
-      "System.Buffers": {
-        "type": "Transitive",
-        "resolved": "4.6.1",
-        "contentHash": "N8GXpmiLMtljq7gwvyS+1QvKT/W2J8sNAvx+HVg4NGmsG/H+2k/y9QI23auLJRterrzCiDH+IWAw4V/GPwsMlw=="
-      },
-      "System.ComponentModel.Annotations": {
-        "type": "Transitive",
-        "resolved": "5.0.0",
-        "contentHash": "dMkqfy2el8A8/I76n2Hi1oBFEbG1SfxD2l5nhwXV3XjlnOmwxJlQbYpJH4W51odnU9sARCSAgv7S3CyAFMkpYg=="
-      },
-      "System.Memory": {
-        "type": "Transitive",
-        "resolved": "4.6.3",
-        "contentHash": "qdcDOgnFZY40+Q9876JUHnlHu7bosOHX8XISRoH94fwk6hgaeQGSgfZd8srWRZNt5bV9ZW2TljcegDNxsf+96A==",
-        "dependencies": {
-          "System.Buffers": "4.6.1",
-          "System.Numerics.Vectors": "4.6.1",
-          "System.Runtime.CompilerServices.Unsafe": "6.1.2"
-        }
-      },
-      "System.Numerics.Vectors": {
-        "type": "Transitive",
-        "resolved": "4.6.1",
-        "contentHash": "sQxefTnhagrhoq2ReR0D/6K0zJcr9Hrd6kikeXsA1I8kOCboTavcUC4r7TSfpKFeE163uMuxZcyfO1mGO3EN8Q=="
-      },
-      "System.Runtime.CompilerServices.Unsafe": {
-        "type": "Transitive",
-        "resolved": "6.1.2",
-        "contentHash": "2hBr6zdbIBTDE3EhK7NSVNdX58uTK6iHW/P/Axmm9sl1xoGSLqDvMtpecn226TNwHByFokYwJmt/aQQNlO5CRw=="
-      },
-      "System.Threading.Tasks.Extensions": {
-        "type": "Transitive",
-        "resolved": "4.6.3",
-        "contentHash": "7sCiwilJLYbTZELaKnc7RecBBXWXA+xMLQWZKWawBxYjp6DBlSE3v9/UcvKBvr1vv2tTOhipiogM8rRmxlhrVA==",
-        "dependencies": {
-          "System.Runtime.CompilerServices.Unsafe": "6.1.2"
-        }
-      },
-      "fileconverterextension": {
-        "type": "Project",
-        "dependencies": {
-          "SharpShell": "[2.7.2, )"
-        }
+        "contentHash": "mvuQFlzKlwR+g6igrL1So6G1IpOCDwbAHe46fMoynN1nE9G9QS8v6AZYiefkUYS0wq91kr69AgMufn0MuvvDig=="
       }
     },
-    ".NETFramework,Version=v4.8/win": {
-      "Magick.NET-Q16-AnyCPU": {
-        "type": "Direct",
-        "requested": "[15.1.2, )",
-        "resolved": "15.1.2",
-        "contentHash": "WX4Kzvx9WdXdct16BOLOZ36m7NIp87EvqMueFbsafVHV86pl9EMKkxexnm5w46/E/TZen8QqyJfXppO3otWL2w==",
-        "dependencies": {
-          "Magick.NET.Core": "15.1.2"
-        }
-      }
-    },
-    ".NETFramework,Version=v4.8/win-arm64": {
-      "Magick.NET-Q16-AnyCPU": {
-        "type": "Direct",
-        "requested": "[15.1.2, )",
-        "resolved": "15.1.2",
-        "contentHash": "WX4Kzvx9WdXdct16BOLOZ36m7NIp87EvqMueFbsafVHV86pl9EMKkxexnm5w46/E/TZen8QqyJfXppO3otWL2w==",
-        "dependencies": {
-          "Magick.NET.Core": "15.1.2"
-        }
-      }
-    },
-    ".NETFramework,Version=v4.8/win-x64": {
-      "Magick.NET-Q16-AnyCPU": {
-        "type": "Direct",
-        "requested": "[15.1.2, )",
-        "resolved": "15.1.2",
-        "contentHash": "WX4Kzvx9WdXdct16BOLOZ36m7NIp87EvqMueFbsafVHV86pl9EMKkxexnm5w46/E/TZen8QqyJfXppO3otWL2w==",
-        "dependencies": {
-          "Magick.NET.Core": "15.1.2"
-        }
-      }
-    },
-    ".NETFramework,Version=v4.8/win-x86": {
+    "net10.0-windows7.0/win-x64": {
       "Magick.NET-Q16-AnyCPU": {
         "type": "Direct",
         "requested": "[15.1.2, )",

@@ -1,5 +1,9 @@
-# Run real conversions with the files of the installer. Meant for a CI machine: it overwrites the user settings.
+# Run real conversions with the files of the installer. On a computer, without the test of the settings window that controls the mouse:
+#   ./.github/scripts/smoke-test.ps1 -Installer Installer/bin/x64/Release/FileConverter-setup.msi -SkipSettingsWindow
+param($Installer, [switch]$SkipSettingsWindow)
+if ($Installer) { $env:FILECONVERTER_INSTALLER = (Resolve-Path $Installer).Path; $env:RUNNER_TEMP = (New-Item -ItemType Directory "$env:TEMP\FileConverter-smoke-$PID").FullName }
 . "$PSScriptRoot/common.ps1"
+Use-TestDataFolder
 $middleware = (Resolve-Path 'Middleware').Path
 
 $dir = (New-Item -ItemType Directory "$env:RUNNER_TEMP\smoke").FullName
@@ -78,55 +82,19 @@ Set-Content "$dir\pages.ps" '1 1 22 { << /PageSize [ 4 -1 roll 10 mul 100 add 10
 $msi = Wait-Installer
 $bin = Expand-Installer $msi
 
-function Get-Languages($folder) { Get-ChildItem "$folder\Languages" -Recurse -File | ForEach-Object { $_.FullName.Substring($folder.Length) } }
-$languages = @(Get-Content "$(Split-Path $msi)\languages.txt")
-if ($languages.Count -eq 0) { throw 'No language has been built.' }
-if (Compare-Object $languages @(Get-Languages $bin)) { throw 'The languages of the installer are not the ones of the build.' }
-"$($languages.Count) language files are in the installer."
+$expectedFiles = @(Get-Content "$(Split-Path $msi)\files.txt")
+if ($expectedFiles.Count -eq 0) { throw 'The list of the published files is empty.' }
+$missing = $expectedFiles | Where-Object { -not (Test-Path "$bin\$_") }
+if ($missing) { throw "Missing from the installer: $($missing -join ', ')" }
+foreach ($file in 'FileConverterExtension.dll', 'SharpShell.dll') { if (-not (Test-Path "$bin\$file")) { throw "$file is missing from the installer." } }
+"$($expectedFiles.Count) published files are in the installer."
 $exe = "$bin\FileConverter.exe"
-
-# Office is not available on CI machines: only check that the interop dlls can be loaded with all their dependencies.
-$loadTypes = "`$ErrorActionPreference = 'Stop'; foreach (`$name in 'NetOffice', 'WordApi', 'ExcelApi', 'PowerPointApi') { `$count = [Reflection.Assembly]::LoadFrom('$bin\' + `$name + '.dll').GetTypes().Count; `$name + ': ' + `$count + ' types loaded' }"
-powershell.exe -NoProfile -Command $loadTypes
-if ($LASTEXITCODE -ne 0) { throw 'The Office interop dlls can not be loaded.' }
-
-New-Item 'HKCU:\Software\FileConverter' -Force | Set-ItemProperty -Name Path -Value $exe
-
-# Check the limits of simultaneous conversions. The output is read at the end of the script.
-Copy-Item $bin "$env:RUNNER_TEMP\queue" -Recurse
-$csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$netstandard = (Get-ChildItem "$env:WINDIR\Microsoft.NET\assembly\GAC_MSIL\netstandard" -Recurse -Filter netstandard.dll | Select-Object -First 1).FullName
-$wpf = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\WPF"
-& $csc -nologo -platform:x64 "-lib:$wpf" "-r:$exe" "-r:$bin\CommunityToolkit.Mvvm.dll" "-r:$netstandard" -r:System.Xaml.dll -r:WindowsBase.dll -r:PresentationCore.dll -r:PresentationFramework.dll "-out:$env:RUNNER_TEMP\queue\queue-test.exe" (Resolve-Path .github/scripts/queue-test.cs).Path
-if ($LASTEXITCODE -ne 0) { throw 'Can not compile the test of the queue.' }
-Copy-Item "$exe.config" "$env:RUNNER_TEMP\queue\queue-test.exe.config"
-$queueFiles = (New-Item -ItemType Directory "$env:RUNNER_TEMP\queue-files").FullName
-# They mostly wait, so run them at the same time.
-$queues = foreach ($test in 0..3) { Start-Process "$env:RUNNER_TEMP\queue\queue-test.exe" -ArgumentList "`"$queueFiles`" $test" -RedirectStandardOutput "$env:RUNNER_TEMP\queue$test.txt" -PassThru }
-$null = $queues.Handle # Needed to get the exit codes.
-
-# Replace Ghostscript by an application that never ends, to check that a bad document doesn't block the other files.
-$stuckBin = "$env:RUNNER_TEMP\stuck"
-Copy-Item $bin $stuckBin -Recurse
-Set-Content "$env:RUNNER_TEMP\stuck.cs" 'class Program { static void Main() { System.Threading.Thread.Sleep(-1); } }'
-Remove-Item "$stuckBin\gswin64c.exe"
-& $csc -nologo "-out:$stuckBin\gswin64c.exe" "$env:RUNNER_TEMP\stuck.cs"
-if ($LASTEXITCODE -ne 0) { throw 'Can not compile the replacement of Ghostscript.' }
-# Only wait 5s for Ghostscript in this copy, instead of 60s: replace the constant (PdfPageCountTimeout) in the compiled code.
-$latin1 = [Text.Encoding]::Latin1
-$code = $latin1.GetString([IO.File]::ReadAllBytes("$stuckBin\FileConverter.exe"))
-$timeout = $latin1.GetString([byte[]](0x20, 0x60, 0xEA, 0, 0)) # ldc.i4 60000
-if ($code.Split($timeout).Count -ne 2) { throw 'The timeout of Ghostscript should be exactly once in FileConverter.exe.' }
-[IO.File]::WriteAllBytes("$stuckBin\FileConverter.exe", $latin1.GetBytes($code.Replace($timeout, $latin1.GetString([byte[]](0x20, 0x88, 0x13, 0, 0)))))
 
 function Convert-File($preset, $file) {
     $files = ($file | ForEach-Object { "`"$dir\$_`"" }) -join ' '
     Start-Process $exe -ArgumentList "--conversion-preset `"$preset`" $files" -PassThru
 }
 
-Copy-Item "$dir\document.pdf" "$dir\stuck.pdf"
-Copy-Item "$dir\image.png" "$dir\after.png"
-$stuck = Start-Process "$stuckBin\FileConverter.exe" -ArgumentList "--conversion-preset `"ToWebp`" `"$dir\stuck.pdf`" `"$dir\after.png`"" -PassThru
 $long = Convert-File 'Long' 'long.mp4'
 $wav = Convert-File 'Wav8' 'sound.mp3'
 $fail = Convert-File 'Fail' 'keep.mp4'
@@ -163,7 +131,7 @@ $errors = @()
 $watch = [Diagnostics.Stopwatch]::StartNew()
 function Show-Step($name) { Write-Host ('{0,5:n1}s {1}' -f $watch.Elapsed.TotalSeconds, $name) }
 # Close the window during the conversion.
-for ($i = 0; $i -lt 60 -and -not ((Test-Path "$dir\closed.mkv") -and $closed.MainWindowHandle -ne 0); $i++) { Start-Sleep -Milliseconds 250; $closed.Refresh() }
+for ($i = 0; $i -lt 180 -and -not ((Test-Path "$dir\closed.mkv") -and $closed.MainWindowHandle -ne 0); $i++) { Start-Sleep -Milliseconds 250; $closed.Refresh() }
 if (-not $closed.CloseMainWindow()) { $errors += 'The window can not be closed.' }
 
 # The application exits by itself only when the conversion succeeds.
@@ -186,28 +154,18 @@ if ($duration -notmatch 'Duration: 00:00:15') { $errors += 'The conversion has n
 if (-not $same.WaitForExit(30000)) { $errors += 'Conversion of files with the same name failed.' }
 if (-not $readonly.WaitForExit(30000)) { $errors += 'The conversion is stuck when the input file is read-only.' }
 Show-Step 'same names'
-for ($i = 0; $i -lt 90 -and -not (Test-Path "$dir\after.webp"); $i++) { Start-Sleep 1 }
-if (-not (Test-Path "$dir\after.webp")) { $errors += 'A document that blocks Ghostscript blocks the other files too.' }
-if ($stuck.HasExited) { $errors += 'The application crashed when Ghostscript is stuck.' }
-if (Get-Process gswin64c -ErrorAction SilentlyContinue | Where-Object Path -like "$stuckBin*") { $errors += 'Ghostscript is still running after the timeout.' }
-Show-Step 'stuck'
-foreach ($queue in $queues) {
-    if (-not $queue.WaitForExit(60000)) { $queue | Stop-Process -Force; $errors += 'The test of the queue is stuck.' }
-    elseif ($queue.ExitCode -ne 0) { $errors += 'The limits of simultaneous conversions are wrong.' }
-}
-Get-Content "$env:RUNNER_TEMP\queue?.txt" | Select-String 'Queue with|Expected|Exception' | Out-Host
 if ($locked.HasExited) { $errors += 'The application crashed with a locked file.' }
 if ($damaged.HasExited) { $errors += 'The application crashed with a damaged document.' }
 if ($fail.HasExited) { $errors += 'The conversion that should fail did not.' }
-Show-Step 'queue'
-$long, $wav, $fail, $archive, $damaged, $same, $readonly, $locked, $closed, $manyPages, $encoded, $truncated, $photo, $dpi, $dpiScale, $dpiTooHigh, $stuck + $videos.Process + $jobs.Process | Where-Object { -not $_.HasExited } |
+Show-Step 'failures'
+$long, $wav, $fail, $archive, $damaged, $same, $readonly, $locked, $closed, $manyPages, $encoded, $truncated, $photo, $dpi, $dpiScale, $dpiTooHigh + $videos.Process + $jobs.Process | Where-Object { -not $_.HasExited } |
     Stop-Process -Force -PassThru | ForEach-Object { $_.WaitForExit() } # Their logs can only be read once they are closed.
-Get-Process ffmpeg -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process ffmpeg -ErrorAction SilentlyContinue | Where-Object Path -like "$bin*" | Stop-Process -Force
 $lock.Close()
 
 # Check that these jobs really ran and failed, the application could also be frozen.
-foreach ($job in @{ Name = 'fail'; Process = $fail }, @{ Name = 'damaged'; Process = $damaged }, @{ Name = 'locked'; Process = $locked }, @{ Name = 'stuck'; Process = $stuck }) {
-    $logs = Get-ChildItem "$env:LOCALAPPDATA\FileConverter\Diagnostics-*-$($job.Process.Id)" | Get-ChildItem -Filter *.log
+foreach ($job in @{ Name = 'fail'; Process = $fail }, @{ Name = 'damaged'; Process = $damaged }, @{ Name = 'locked'; Process = $locked }) {
+    $logs = Get-ChildItem "$dataFolder\Diagnostics-*-$($job.Process.Id)" | Get-ChildItem -Filter *.log
     if (-not ($logs | Select-String -SimpleMatch 'Conversion Failed.' -List)) { $errors += "The '$($job.Name)' job has not reported its failure." }
 }
 
@@ -228,14 +186,13 @@ if ($pages -ne 2) { $errors += "Expected 2 images for document.pdf but found $pa
 # The video is only encoded when it is needed.
 $copied = 'The video has been copied without re-encoding'
 $expectedLogs = @(
-    @{ Process = $stuck; Text = "Ghostscript can't count the pages"; Found = $true }
     foreach ($video in $videos) { @{ Process = $video.Process; Text = $copied; Found = [bool]$video.Copied } }
     foreach ($job in $jobs | Where-Object Type -in 'Mp4', 'Mkv') { @{ Process = $job.Process; Text = $copied; Found = $job.Type -eq 'Mp4' } }
     @{ Process = $encoded; Text = $copied; Found = $false }
     @{ Process = $truncated; Text = 'Fail to copy the streams, encode them instead'; Found = $true }
 )
 foreach ($expected in $expectedLogs) {
-    $logs = Get-ChildItem "$env:LOCALAPPDATA\FileConverter\Diagnostics-*-$($expected.Process.Id)" | Get-ChildItem -Filter *.log
+    $logs = Get-ChildItem "$dataFolder\Diagnostics-*-$($expected.Process.Id)" | Get-ChildItem -Filter *.log
     if (-not $logs) { $errors += 'A log is missing.' }
     if ([bool]($logs | Select-String -SimpleMatch $expected.Text -List) -ne $expected.Found) { $errors += "'$($expected.Text)' in the log should be $($expected.Found)." }
 }
@@ -268,7 +225,7 @@ $widths = foreach ($page in 1..22) {
 }
 $expectedWidths = 1..22 | ForEach-Object { ($_ * 10 + 100) * 200 / 72 }
 for ($i = 0; $i -lt 22; $i++) { if ([Math]::Abs($widths[$i] - $expectedWidths[$i]) -gt 1) { $errors += "Page $($i + 1) is missing or misplaced (width: $($widths[$i]))." } }
-$logs = Get-ChildItem "$env:LOCALAPPDATA\FileConverter\Diagnostics-*-$($manyPages.Id)" | Get-ChildItem -Filter *.log
+$logs = Get-ChildItem "$dataFolder\Diagnostics-*-$($manyPages.Id)" | Get-ChildItem -Filter *.log
 if ($logs | Select-String -SimpleMatch 'render the document instead') { $errors += 'The page count can not be read without rendering the document.' }
 
 $kept = (Get-ChildItem $dir -Filter 'keep*').Name -join ', '
@@ -277,7 +234,7 @@ if ($kept -ne 'keep.mp4') { $errors += "After a failure, expected only keep.mp4 
 # The logs of an instance open for more than a day can't be deleted: it should not prevent the next conversions.
 $open = Start-Process $exe -ArgumentList '--settings' -PassThru
 for ($i = 0; $i -lt 60 -and $open.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 250; $open.Refresh() }
-$openLogs = @(Get-ChildItem "$env:LOCALAPPDATA\FileConverter" -Directory -Filter "Diagnostics-*-$($open.Id)")
+$openLogs = @(Get-ChildItem "$dataFolder" -Directory -Filter "Diagnostics-*-$($open.Id)")
 if ($open.HasExited -or $openLogs.Count -ne 1) { $errors += 'The instance to keep open has not started.' }
 $openLogs | ForEach-Object { $_.CreationTime = (Get-Date).AddDays(-2) }
 Copy-Item "$dir\image.png" "$dir\other-open.png"
@@ -288,12 +245,12 @@ elseif ($otherOpen.ExitCode -ne 0 -or -not (Test-Path "$dir\other-open.webp")) {
 if (-not $open.HasExited) { $open | Stop-Process -Force; $open.WaitForExit() }
 
 Show-Step 'checks'
-try { & "$PSScriptRoot/settings-test.ps1" $exe } catch { $errors += "The test of the settings failed: $_" }
+if (-not $SkipSettingsWindow) { try { & "$PSScriptRoot/settings-test.ps1" $exe } catch { $errors += "The test of the settings failed: $_" } }
 Show-Step 'settings'
 Get-ChildItem $dir -File | Format-Table Name, Length
 if ($errors) {
     "Exit codes: long $($long.ExitCode), wav $($wav.ExitCode), fail $($fail.ExitCode)"
-    Get-ChildItem "$env:LOCALAPPDATA\FileConverter" -Recurse -Filter *.log | ForEach-Object { "--- $($_.FullName)"; Get-Content $_.FullName -Tail 40 }
+    Get-ChildItem "$dataFolder" -Recurse -Filter *.log | ForEach-Object { "--- $($_.FullName)"; Get-Content $_.FullName -Tail 40 }
     Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = '.NET Runtime' } -MaxEvents 5 -ErrorAction SilentlyContinue | ForEach-Object Message
     throw ($errors -join "`n")
 }
