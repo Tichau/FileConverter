@@ -1,10 +1,20 @@
 # Change Log
 
-## Unreleased
+## Version 2.5
 
+This version requires Windows 10 or later. Use File Converter 2.4.4 on Windows 7 and 8.1.
+
+- New: Video encoding with Intel processors (Quick Sync), in the hardware acceleration setting.
+- New: The context menu opens faster.
+- New: The conversions start before the window is displayed.
 - New: The settings window stays open after a save.
+- New: The original file is kept when ffmpeg reports that it is damaged, even if it could be converted.
+- Fixes: Canceling did nothing when ffmpeg was stuck.
+- Fixes: A file created by another application during a conversion could be overwritten.
+- Fixes: The translations of the interface were not loaded. The archive folder of the converted files now has a translated name too.
 - Fixes: The settings could be lost when their save failed.
 - Fixes: Modifying a preset in the settings, even without saving it, changed the conversions already in progress.
+- Tech: Move the application to .NET 10, included in the installer, which is larger (about 105 MB instead of 57 MB).
 
 ## Version 2.4.4
 

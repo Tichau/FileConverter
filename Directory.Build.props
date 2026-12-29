@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- The version of the application and of its installer. A new one also needs a section in CHANGELOG.md. -->
-    <Version>2.4.4</Version>
+    <Version>2.5.0</Version>
 
     <!-- Lock the version and the content of every package, including the indirect dependencies. Builds update the lock files, except on CI. -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>

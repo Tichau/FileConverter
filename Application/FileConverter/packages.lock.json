@@ -50,7 +50,7 @@
       "fileconverter.engines": {
         "type": "Project",
         "dependencies": {
-          "FileConverter.Core": "[2.4.4, )",
+          "FileConverter.Core": "[2.5.0, )",
           "Magick.NET-Q16-AnyCPU": "[15.1.2, )"
         }
       }
