@@ -8,12 +8,6 @@ namespace FileConverter.Engines
     using FileConverter.ConversionJobs;
     using FileConverter.Diagnostics;
 
-    using global::Ripper;
-
-    using WaveLib;
-
-    using Yeti.MMedia;
-
     /// <summary>
     /// Extracts a track of an audio CD, then converts it.
     /// </summary>
@@ -64,7 +58,7 @@ namespace FileConverter.Engines
         private static void Extract(ConversionContext context, string wavPath)
         {
             string drivePath = PathHelpers.GetPathDriveLetter(context.InputPath);
-            if (drivePath.Length == 0 || !Array.Exists(CDDrive.GetCDDriveLetters(), letter => char.ToUpperInvariant(letter) == char.ToUpperInvariant(drivePath[0])))
+            if (drivePath.Length == 0 || !PathHelpers.IsOnCDDrive(context.InputPath))
             {
                 throw new ConversionException(Properties.Resources.ErrorFailToRetrieveInputPathDriveLetter);
             }
@@ -79,52 +73,36 @@ namespace FileConverter.Engines
                 throw new ConversionException(Properties.Resources.ErrorFailToRetrieveTrackNumber);
             }
 
-            CDDrive drive = new CDDrive();
-            bool isRemoved = false;
-            int readSize;
-            drive.CDRemoved += (sender, eventArgs) => isRemoved = true;
-            if (!drive.Open(drivePath[0]))
+            using (AudioCd cd = AudioCd.Open(drivePath[0]))
             {
-                throw new ConversionException(string.Format(Properties.Resources.ErrorFailToReadCDDrive, drivePath[0]));
-            }
+                if (cd == null)
+                {
+                    throw new ConversionException(string.Format(Properties.Resources.ErrorFailToReadCDDrive, drivePath[0]));
+                }
 
-            try
-            {
-                if (!drive.IsCDReady() || !drive.Refresh() || !drive.LockCD())
+                byte[] toc = cd.LockAndReadToc();
+                if (toc == null || !AudioCd.TryFindTrack(toc, track, cd.ReadSecondSessionTrack(), out int firstSector, out int sectorCount))
                 {
                     throw new ConversionException(Properties.Resources.ErrorCDDriveNotReady);
                 }
 
                 using (Stream stream = new FileStream(wavPath, FileMode.Create, FileAccess.Write))
-                using (WaveWriter writer = new WaveWriter(stream, new WaveFormat(44100, 16, 2), drive.TrackSize(track)))
                 {
-                    readSize = drive.ReadTrack(
-                        track,
-                        (sender, eventArgs) => writer.Write(eventArgs.Data, 0, (int)eventArgs.DataSize),
-                        (sender, eventArgs) =>
+                    bool isComplete = cd.Extract(
+                        firstSector,
+                        sectorCount,
+                        stream,
+                        progress =>
                         {
-                            eventArgs.CancelRead |= isRemoved || context.CancellationToken.IsCancellationRequested;
-                            context.Progress.Report((float)eventArgs.BytesRead / eventArgs.Bytes2Read, string.Empty);
+                            context.CancellationToken.ThrowIfCancellationRequested();
+                            context.Progress.Report(progress, string.Empty);
                         });
+                    if (!isComplete)
+                    {
+                        // The CD is probably scratched. The beginning of the track is not enough.
+                        throw new ConversionException(Properties.Resources.ErrorCDAExtractionFailed);
+                    }
                 }
-
-                drive.UnLockCD();
-            }
-            finally
-            {
-                drive.Close();
-            }
-
-            context.CancellationToken.ThrowIfCancellationRequested();
-            if (isRemoved)
-            {
-                throw new ConversionException("The CD has been ejected.");
-            }
-
-            if (readSize < 0)
-            {
-                // The CD is probably scratched. The beginning of the track is not enough.
-                throw new ConversionException(Properties.Resources.ErrorCDAExtractionFailed);
             }
         }
     }

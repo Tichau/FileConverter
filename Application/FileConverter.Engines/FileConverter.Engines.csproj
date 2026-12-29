@@ -9,7 +9,6 @@
   <ItemGroup>
     <ProjectReference Include="..\FileConverter.Core\FileConverter.Core.csproj" />
     <PackageReference Include="Magick.NET-Q16-AnyCPU" Version="15.1.2" />
-    <Reference Include="..\..\Middleware\Ripper.dll;..\..\Middleware\yeti.mmedia.dll" />
     <None Include="..\..\Middleware\ffmpeg\ffmpeg.exe;..\..\Middleware\gs\gsdll64.dll;..\..\Middleware\gs\gswin64c.exe" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="FileConverter.Tests" />
   </ItemGroup>

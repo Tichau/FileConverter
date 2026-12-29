@@ -85,7 +85,7 @@ Thanks to ghostscript devs. [Download link](https://www.ghostscript.com/download
 **SharpShell** to easily create windows context menu extensions.
 Thanks to Dave Kerr for his work on SharpShell. [GitHub link](https://github.com/dwmkerr/sharpshell)
 
-**Ripper** and **yeti.mmedia** for CD Audio extraction.
+The CD Audio extraction is based on **Ripper**.
 Thanks to Idael Cardoso for his work on CD Audio ripper. [Code project link](https://www.codeproject.com/Articles/5458/C-Sharp-Ripper)
 
 **Markdown.XAML** for markdown rendering in the wpf application.

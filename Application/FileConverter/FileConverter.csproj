@@ -3,8 +3,6 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
-    <!-- Ripper.dll, that reads the audio CDs, needs it. -->
-    <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>Resources\ApplicationIcon.ico</ApplicationIcon>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
@@ -39,6 +37,28 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.161" />
   </ItemGroup>
+
+  <!-- .NET is the largest part of the installer after ffmpeg. These files of .NET are never used here: the trimming of .NET doesn't support WPF. -->
+  <Target Name="RemoveUnusedRuntimeFiles" AfterTargets="ResolveRuntimePackAssets">
+    <ItemGroup>
+      <!-- The alternative garbage collectors, and the files that only the debuggers need. -->
+      <UnusedRuntimeFile Include="clrgc;clrgcexp" />
+      <UnusedRuntimeFile Include="Microsoft.DiaSymReader.Native.amd64;mscordaccore;mscordbi" Condition=" '$(Configuration)' == 'Release' " />
+      <!-- Databases, mails, servers and other libraries that nothing calls. -->
+      <UnusedRuntimeFile Include="System.Data.Common;System.Transactions.Local;PresentationFramework-SystemData;System.DirectoryServices;System.Net.Mail;System.Net.HttpListener" />
+      <UnusedRuntimeFile Include="Microsoft.VisualBasic.Core;System.Linq.Parallel;System.Linq.AsyncEnumerable;System.Threading.Tasks.Dataflow;System.Diagnostics.EventLog.Messages" />
+      <!-- The themes of Windows XP and 7. The ribbon is not used either, but WPF loads it. -->
+      <UnusedRuntimeFile Include="PresentationFramework.Luna;PresentationFramework.Royale;PresentationFramework.Aero" />
+    </ItemGroup>
+    <PropertyGroup>
+      <UnusedRuntimeFiles>;@(UnusedRuntimeFile);</UnusedRuntimeFiles>
+    </PropertyGroup>
+    <ItemGroup>
+      <UnusedRuntimePackAsset Include="@(RuntimePackAsset)" Condition=" $(UnusedRuntimeFiles.Contains(';%(Filename);')) or ('$(Configuration)' == 'Release' and $([System.String]::Copy('%(Filename)').StartsWith('mscordaccore_'))) " />
+      <RuntimePackAsset Remove="@(UnusedRuntimePackAsset)" />
+      <ReferenceCopyLocalPaths Remove="@(UnusedRuntimePackAsset)" />
+    </ItemGroup>
+  </Target>
 
   <!-- The installer contains the published files. -->
   <Target Name="PublishAfterBuild" AfterTargets="Build" Condition=" '$(Configuration)' == 'Release' and '$(NoBuild)' != 'true' ">

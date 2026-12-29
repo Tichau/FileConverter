@@ -51,7 +51,7 @@ jobs:
       - name: Build
         run: >-
           dotnet build FileConverter.sln -c Release -p:Platform=x64
-          -p:DefaultCompressionLevel=${{ github.ref == 'refs/heads/integration' && steps.version.outputs.new == 'true' && 'medium' || 'none' }}
+          -p:DefaultCompressionLevel=${{ github.ref == 'refs/heads/integration' && steps.version.outputs.new == 'true' && 'high' || 'none' }}
 
       - name: Unit tests
         run: dotnet test Tests/FileConverter.Tests/FileConverter.Tests.csproj -c Release -p:Platform=x64 --no-build
