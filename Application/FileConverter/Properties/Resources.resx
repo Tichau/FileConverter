@@ -574,8 +574,39 @@ use maj for uppercase version</value>
   <data name="ExportSelectedPresets" xml:space="preserve">
     <value>Export</value>
   </data>
+  <data name="ExportAllPresets" xml:space="preserve">
+    <value>Export all</value>
+  </data>
+  <data name="ExportAllPresetsTooltip" xml:space="preserve">
+    <value>Export all conversion presets to a backup file</value>
+  </data>
+  <data name="ExportAllPresetsDialogTitle" xml:space="preserve">
+    <value>Export all presets</value>
+  </data>
   <data name="ImportPresets" xml:space="preserve">
     <value>Import</value>
+  </data>
+  <data name="ImportPresetsTooltip" xml:space="preserve">
+    <value>Import or restore conversion presets from a backup file</value>
+  </data>
+  <data name="ImportPresetsDialogTitle" xml:space="preserve">
+    <value>Import presets</value>
+  </data>
+  <data name="ImportPresetsReplaceOrMergePrompt" xml:space="preserve">
+    <value>Do you want to replace all existing presets with the imported presets?
+
+Yes: Replace all existing presets
+No: Merge with existing presets
+Cancel: Cancel import</value>
+  </data>
+  <data name="ErrorInvalidPresetFile" xml:space="preserve">
+    <value>The selected file is not a valid preset file.</value>
+  </data>
+  <data name="ErrorNoPresetsToImport" xml:space="preserve">
+    <value>The selected file does not contain any valid presets.</value>
+  </data>
+  <data name="ErrorNoPresetsToExport" xml:space="preserve">
+    <value>There are no presets to export.</value>
   </data>
   <data name="DuplicatePreset" xml:space="preserve">
     <value>Duplicate preset</value>

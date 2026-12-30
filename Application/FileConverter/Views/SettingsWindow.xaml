@@ -247,6 +247,7 @@
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="25"/>
                         </Grid.RowDefinitions>
 
@@ -342,7 +343,36 @@
                             </TreeView.InputBindings>
                         </TreeView>
 
-                        <TextBlock Margin="4" Grid.Row="1">
+                        <Grid Grid.Row="1" Margin="0,5,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="0" Height="26" Margin="0,0,2,0"
+                                    Command="{Binding ImportPresetCommand}"
+                                    ToolTip="{x:Static project:Resources.ImportPresetsTooltip}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0">
+                                    <Image Width="16" Height="16" Margin="0,0,5,0"
+                                           Source="{Binding Source=/FileConverter;component/Resources/ImportIcon.ico, Converter={StaticResource IcoFileSizeSelector}, ConverterParameter=16}"
+                                           Style="{StaticResource EnableDisableImageStyle}"/>
+                                    <TextBlock Text="{x:Static project:Resources.ImportPresets}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Button Grid.Column="1" Height="26" Margin="2,0,0,0"
+                                    Command="{Binding ExportAllPresetsCommand}"
+                                    ToolTip="{x:Static project:Resources.ExportAllPresetsTooltip}">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0">
+                                    <Image Width="16" Height="16" Margin="0,0,5,0"
+                                           Source="{Binding Source=/FileConverter;component/Resources/ExportIcon.ico, Converter={StaticResource IcoFileSizeSelector}, ConverterParameter=16}"
+                                           Style="{StaticResource EnableDisableImageStyle}"/>
+                                    <TextBlock Text="{x:Static project:Resources.ExportAllPresets}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <TextBlock Margin="4" Grid.Row="2">
                             <Hyperlink CommandParameter="https://github.com/Tichau/FileConverter/wiki/How-to-create-a-new-custom-preset%3F" Command="{Binding OpenUrlCommand, Mode=OneWay}"><x:Static Member="project:Resources.Help" /></Hyperlink>
                         </TextBlock>
                     </Grid>

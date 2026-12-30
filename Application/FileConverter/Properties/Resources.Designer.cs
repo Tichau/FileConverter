@@ -1517,6 +1517,87 @@ namespace FileConverter.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Export all.
+        /// </summary>
+        public static string ExportAllPresets {
+            get {
+                return ResourceManager.GetString("ExportAllPresets", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export all presets.
+        /// </summary>
+        public static string ExportAllPresetsDialogTitle {
+            get {
+                return ResourceManager.GetString("ExportAllPresetsDialogTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Export all conversion presets to a backup file.
+        /// </summary>
+        public static string ExportAllPresetsTooltip {
+            get {
+                return ResourceManager.GetString("ExportAllPresetsTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The selected file is not a valid preset file.
+        /// </summary>
+        public static string ErrorInvalidPresetFile {
+            get {
+                return ResourceManager.GetString("ErrorInvalidPresetFile", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There are no presets to export.
+        /// </summary>
+        public static string ErrorNoPresetsToExport {
+            get {
+                return ResourceManager.GetString("ErrorNoPresetsToExport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The selected file does not contain any valid presets.
+        /// </summary>
+        public static string ErrorNoPresetsToImport {
+            get {
+                return ResourceManager.GetString("ErrorNoPresetsToImport", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import presets.
+        /// </summary>
+        public static string ImportPresetsDialogTitle {
+            get {
+                return ResourceManager.GetString("ImportPresetsDialogTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Do you want to replace all existing presets with the imported presets?.
+        /// </summary>
+        public static string ImportPresetsReplaceOrMergePrompt {
+            get {
+                return ResourceManager.GetString("ImportPresetsReplaceOrMergePrompt", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Import or restore conversion presets from a backup file.
+        /// </summary>
+        public static string ImportPresetsTooltip {
+            get {
+                return ResourceManager.GetString("ImportPresetsTooltip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to No rotation.
         /// </summary>
         public static string ZeroDegreesRotationTooltip {
