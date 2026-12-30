@@ -9,8 +9,10 @@ namespace FileConverter.ViewModels
     using System.Diagnostics;
     using System.Globalization;
     using System.Linq;
+    using System.Windows;
     using System.Windows.Data;
     using System.Windows.Input;
+    using System.Xml;
 
     using Microsoft.Win32;
     
@@ -41,6 +43,7 @@ namespace FileConverter.ViewModels
         private RelayCommand duplicatePresetCommand;
         private RelayCommand importPresetCommand;
         private RelayCommand exportPresetCommand;
+        private RelayCommand exportAllPresetsCommand;
         private RelayCommand removePresetCommand;
         private RelayCommand saveCommand;
         private RelayCommand<CancelEventArgs> closeCommand;
@@ -64,6 +67,7 @@ namespace FileConverter.ViewModels
             this.duplicatePresetCommand = new RelayCommand(() => this.AddNewPreset(true), this.CanDuplicateSelectedPreset);
             this.importPresetCommand = new RelayCommand(this.ImportPreset);
             this.exportPresetCommand = new RelayCommand(this.ExportSelectedPreset, this.CanExportSelectedPreset);
+            this.exportAllPresetsCommand = new RelayCommand(this.ExportAllPresets, this.CanExportAllPresets);
             this.removePresetCommand = new RelayCommand(this.RemoveSelectedPreset, this.CanRemoveSelectedPreset);
             this.saveCommand = new RelayCommand(this.SaveSettings, this.CanSaveSettings);
             this.closeCommand = new RelayCommand<CancelEventArgs>(this.CloseSettings);
@@ -282,6 +286,8 @@ namespace FileConverter.ViewModels
 
         public ICommand ExportPresetCommand => this.exportPresetCommand;
 
+        public ICommand ExportAllPresetsCommand => this.exportAllPresetsCommand;
+
         public ICommand RemoveSelectedPresetCommand => this.removePresetCommand;
 
         public ICommand SaveCommand => this.saveCommand;
@@ -461,6 +467,15 @@ namespace FileConverter.ViewModels
         {
             ISettingsService settingsService = Ioc.Default.GetRequiredService<ISettingsService>();
             settingsService.RevertSettings();
+            this.Settings = settingsService.Settings;
+            if (this.presetsRootFolder != null)
+            {
+                this.UnbindNode(this.presetsRootFolder);
+            }
+
+            this.InitializePresetFolders();
+            this.SelectedItem = null;
+            this.NotifyPresetTreeCommandsCanExecuteChanged();
 
             INavigationService navigationService = Ioc.Default.GetRequiredService<INavigationService>();
             navigationService.Close(Pages.Settings, args != null);
@@ -524,9 +539,9 @@ namespace FileConverter.ViewModels
 
             this.SelectedItem = newFolder;
 
-            this.saveCommand.NotifyCanExecuteChanged();
+            this.NotifyPresetTreeCommandsCanExecuteChanged();
 
-            this.OnFolderCreated();
+            this.OnFolderCreated?.Invoke();
         }
 
         private bool CanDuplicateSelectedPreset()
@@ -584,44 +599,103 @@ namespace FileConverter.ViewModels
 
             this.SelectedItem = node;
 
-            this.OnPresetCreated.Invoke();
+            this.OnPresetCreated?.Invoke();
 
-            this.removePresetCommand.NotifyCanExecuteChanged();
-            this.saveCommand.NotifyCanExecuteChanged();
+            this.NotifyPresetTreeCommandsCanExecuteChanged();
         }
 
-        private void ImportPreset()
+        internal List<ConversionPreset> LoadPresetsFromFile(string filePath)
         {
-            OpenFileDialog openFileDialog = new OpenFileDialog
+            if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath))
             {
-                Title = "Import presets",
-                Filter = "Preset file (*.xml)|*.xml",
-                InitialDirectory = this.ImportDirectoryPath,
-            };
+                throw new FileNotFoundException("Preset file does not exist.", filePath);
+            }
 
-            if (openFileDialog.ShowDialog() == true)
+            string rootElementName = ReadXmlRootElementName(filePath);
+            List<ConversionPreset> loadedPresets;
+
+            if (string.Equals(rootElementName, "Presets", StringComparison.Ordinal))
             {
-                if (!File.Exists(openFileDialog.FileName))
+                XmlHelpers.LoadFromFile("Presets", filePath, out loadedPresets);
+            }
+            else if (string.Equals(rootElementName, "Settings", StringComparison.Ordinal))
+            {
+                Settings importedSettings;
+                XmlHelpers.LoadFromFile("Settings", filePath, out importedSettings);
+                loadedPresets = importedSettings?.ConversionPresets != null
+                    ? importedSettings.ConversionPresets.ToList()
+                    : new List<ConversionPreset>();
+            }
+            else
+            {
+                throw new InvalidDataException($"Unexpected XML root element '{rootElementName}'.");
+            }
+
+            List<ConversionPreset> normalizedPresets = new List<ConversionPreset>();
+            if (loadedPresets == null)
+            {
+                return normalizedPresets;
+            }
+
+            foreach (ConversionPreset preset in loadedPresets)
+            {
+                if (preset == null || preset.OutputType == OutputType.None || string.IsNullOrWhiteSpace(preset.ShortName))
                 {
-                    Diagnostics.Debug.LogError("File does not exists.");
+                    continue;
                 }
 
-                string directoryPath = Path.GetDirectoryName(openFileDialog.FileName);
-                if (!string.IsNullOrEmpty(directoryPath))
+                if (preset.InputTypes == null)
                 {
-                    this.ImportDirectoryPath = directoryPath;
+                    preset.InputTypes = new List<string>();
                 }
 
-                List<ConversionPreset> presetsToImport = new List<ConversionPreset>();
-                XmlHelpers.LoadFromFile("Presets", openFileDialog.FileName, out presetsToImport);
-
-                // Add imported preset to preset tree.
-                bool itemSelected = false;
-                foreach (ConversionPreset conversionPreset in presetsToImport)
+                if (string.IsNullOrEmpty(preset.OutputFileNameTemplate))
                 {
-                    PresetFolderNode parent = this.PresetsRootFolder;
+                    preset.OutputFileNameTemplate = "(p)(f)";
+                }
+
+                preset.ParentFoldersNames = preset.ParentFoldersNames != null
+                    ? preset.ParentFoldersNames.Where(folderName => !string.IsNullOrWhiteSpace(folderName)).ToArray()
+                    : new string[0];
+
+                preset.OnDeserializationComplete();
+                normalizedPresets.Add(preset);
+            }
+
+            return normalizedPresets;
+        }
+
+        internal void ApplyImportedPresets(IEnumerable<ConversionPreset> presetsToImport, bool replaceExisting)
+        {
+            if (presetsToImport == null)
+            {
+                return;
+            }
+
+            if (replaceExisting && this.presetsRootFolder != null)
+            {
+                foreach (AbstractTreeNode child in this.presetsRootFolder.Children.ToList())
+                {
+                    this.UnbindNode(child);
+                }
+
+                this.presetsRootFolder.Children.Clear();
+                this.SelectedItem = null;
+            }
+
+            bool itemSelected = false;
+            foreach (ConversionPreset conversionPreset in presetsToImport)
+            {
+                PresetFolderNode parent = this.PresetsRootFolder;
+                if (conversionPreset.ParentFoldersNames != null)
+                {
                     foreach (string folderName in conversionPreset.ParentFoldersNames)
                     {
+                        if (string.IsNullOrWhiteSpace(folderName))
+                        {
+                            continue;
+                        }
+
                         PresetFolderNode folderNode = parent.Children.FirstOrDefault(match => match is PresetFolderNode && match.Name == folderName) as PresetFolderNode;
                         if (folderNode == null)
                         {
@@ -636,19 +710,150 @@ namespace FileConverter.ViewModels
 
                         parent = folderNode;
                     }
+                }
 
-                    PresetNode node = this.CreatePresetNode(conversionPreset, parent);
-                    if (!itemSelected)
-                    {
-                        this.SelectedItem = node;
-                        itemSelected = true;
-                    }
+                string baseName = conversionPreset.ShortName;
+                string uniqueName = baseName;
+                int suffix = 1;
+                while (parent.Children.Any(match => match.Name == uniqueName))
+                {
+                    suffix++;
+                    uniqueName = $"{baseName} ({suffix})";
+                }
+
+                conversionPreset.ShortName = uniqueName;
+                PresetNode node = this.CreatePresetNode(conversionPreset, parent);
+                if (!itemSelected)
+                {
+                    this.SelectedItem = node;
+                    itemSelected = true;
                 }
             }
+
+            this.NotifyPresetTreeCommandsCanExecuteChanged();
+        }
+
+        internal List<ConversionPreset> CollectAllPresets()
+        {
+            this.settings.ConversionPresets.Clear();
+            this.ComputePresetsParentFoldersNamesAndFillSettings(this.presetsRootFolder, new List<string>());
+
+            List<ConversionPreset> presetsToExport = new List<ConversionPreset>();
+            this.FillWithPresetsRecursively(this.presetsRootFolder, presetsToExport);
+            return presetsToExport;
+        }
+
+        internal void ExportAllPresetsToFile(string filePath)
+        {
+            List<ConversionPreset> presetsToExport = this.CollectAllPresets();
+            XmlHelpers.SaveToFile("Presets", filePath, presetsToExport);
+        }
+
+        private static string ReadXmlRootElementName(string filePath)
+        {
+            XmlReaderSettings readerSettings = new XmlReaderSettings
+            {
+                IgnoreComments = true,
+                IgnoreWhitespace = true,
+                DtdProcessing = DtdProcessing.Prohibit,
+            };
+
+            using (StreamReader streamReader = new StreamReader(filePath))
+            using (XmlReader xmlReader = XmlReader.Create(streamReader, readerSettings))
+            {
+                xmlReader.MoveToContent();
+                return xmlReader.Name;
+            }
+        }
+
+        private void ImportPreset()
+        {
+            OpenFileDialog openFileDialog = new OpenFileDialog
+            {
+                Title = Properties.Resources.ImportPresetsDialogTitle,
+                Filter = "Preset file (*.xml)|*.xml",
+                InitialDirectory = this.ImportDirectoryPath,
+            };
+
+            if (openFileDialog.ShowDialog() != true)
+            {
+                return;
+            }
+
+            if (!File.Exists(openFileDialog.FileName))
+            {
+                Diagnostics.Debug.LogError("File does not exists.");
+                return;
+            }
+
+            string directoryPath = Path.GetDirectoryName(openFileDialog.FileName);
+            if (!string.IsNullOrEmpty(directoryPath))
+            {
+                this.ImportDirectoryPath = directoryPath;
+            }
+
+            List<ConversionPreset> presetsToImport;
+            try
+            {
+                presetsToImport = this.LoadPresetsFromFile(openFileDialog.FileName);
+            }
+            catch (Exception exception)
+            {
+                MessageBox.Show(
+                    $"{Properties.Resources.ErrorInvalidPresetFile}\n\n{exception.Message}",
+                    Properties.Resources.Error,
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+                return;
+            }
+
+            if (presetsToImport.Count == 0)
+            {
+                MessageBox.Show(
+                    Properties.Resources.ErrorNoPresetsToImport,
+                    Properties.Resources.Error,
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+                return;
+            }
+
+            bool replaceExisting = false;
+            if (this.HasAnyPreset(this.presetsRootFolder))
+            {
+                MessageBoxResult choice = MessageBox.Show(
+                    Properties.Resources.ImportPresetsReplaceOrMergePrompt,
+                    Properties.Resources.ImportPresetsDialogTitle,
+                    MessageBoxButton.YesNoCancel,
+                    MessageBoxImage.Question);
+
+                if (choice == MessageBoxResult.Cancel)
+                {
+                    return;
+                }
+
+                replaceExisting = choice == MessageBoxResult.Yes;
+            }
+
+            this.ApplyImportedPresets(presetsToImport, replaceExisting);
         }
 
         private void ExportSelectedPreset()
         {
+            this.settings.ConversionPresets.Clear();
+            this.ComputePresetsParentFoldersNamesAndFillSettings(this.presetsRootFolder, new List<string>());
+
+            List<ConversionPreset> presetsToExport = new List<ConversionPreset>();
+            this.FillWithPresetsRecursively(this.SelectedItem, presetsToExport);
+            if (presetsToExport.Count == 0)
+            {
+                MessageBox.Show(
+                    Properties.Resources.ErrorNoPresetsToExport,
+                    Properties.Resources.Error,
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+                return;
+            }
+
             SaveFileDialog saveFileDialog = new SaveFileDialog
             {
                 Title = "Export selected preset or folder",
@@ -670,12 +875,6 @@ namespace FileConverter.ViewModels
                     filePath += ".xml";
                 }
 
-                this.settings.ConversionPresets.Clear();
-                this.ComputePresetsParentFoldersNamesAndFillSettings(this.presetsRootFolder, new List<string>());
-
-                List<ConversionPreset> presetsToExport = new List<ConversionPreset>();
-                this.FillWithPresetsRecursively(this.SelectedItem, presetsToExport);
-
                 XmlHelpers.SaveToFile("Presets", filePath, presetsToExport);
             }
         }
@@ -683,6 +882,80 @@ namespace FileConverter.ViewModels
         private bool CanExportSelectedPreset()
         {
             return this.SelectedItem != null;
+        }
+
+        private void ExportAllPresets()
+        {
+            List<ConversionPreset> presetsToExport = this.CollectAllPresets();
+            if (presetsToExport.Count == 0)
+            {
+                MessageBox.Show(
+                    Properties.Resources.ErrorNoPresetsToExport,
+                    Properties.Resources.Error,
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+                return;
+            }
+
+            SaveFileDialog saveFileDialog = new SaveFileDialog
+            {
+                Title = Properties.Resources.ExportAllPresetsDialogTitle,
+                Filter = "Preset file (*.xml)|*.xml",
+                FileName = "FileConverterPresets.xml",
+                InitialDirectory = this.ImportDirectoryPath,
+            };
+
+            if (saveFileDialog.ShowDialog() == true)
+            {
+                string filePath = saveFileDialog.FileName;
+                string directoryPath = Path.GetDirectoryName(filePath);
+                if (!string.IsNullOrEmpty(directoryPath))
+                {
+                    this.ImportDirectoryPath = directoryPath;
+                }
+
+                if (Path.GetExtension(filePath) != ".xml")
+                {
+                    filePath += ".xml";
+                }
+
+                XmlHelpers.SaveToFile("Presets", filePath, presetsToExport);
+            }
+        }
+
+        private bool CanExportAllPresets()
+        {
+            return this.presetsRootFolder != null && this.HasAnyPreset(this.presetsRootFolder);
+        }
+
+        private bool HasAnyPreset(AbstractTreeNode node)
+        {
+            if (node is PresetNode)
+            {
+                return true;
+            }
+
+            if (node is PresetFolderNode folder)
+            {
+                foreach (AbstractTreeNode child in folder.Children)
+                {
+                    if (this.HasAnyPreset(child))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private void NotifyPresetTreeCommandsCanExecuteChanged()
+        {
+            this.removePresetCommand?.NotifyCanExecuteChanged();
+            this.exportPresetCommand?.NotifyCanExecuteChanged();
+            this.exportAllPresetsCommand?.NotifyCanExecuteChanged();
+            this.duplicatePresetCommand?.NotifyCanExecuteChanged();
+            this.saveCommand?.NotifyCanExecuteChanged();
         }
 
         private void RemoveSelectedPreset()
@@ -693,8 +966,7 @@ namespace FileConverter.ViewModels
 
             this.SelectedItem = null;
 
-            this.removePresetCommand.NotifyCanExecuteChanged();
-            this.saveCommand.NotifyCanExecuteChanged();
+            this.NotifyPresetTreeCommandsCanExecuteChanged();
         }
 
         private bool CanRemoveSelectedPreset()
