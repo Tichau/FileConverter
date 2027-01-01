@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -142,7 +142,7 @@
     <value>יציאה אוטומטית בסיום כל ההמרות</value>
   </data>
   <data name="ClampToLowestPowerOfTwoSize" xml:space="preserve">
-    <value>Clamp to lowest power of 2 size</value>
+    <value>הגבל לחזקת 2 הנמוכה ביותר</value>
   </data>
   <data name="Close" xml:space="preserve">
     <value>סגור</value>
@@ -569,12 +569,54 @@ use maj for uppercase version</value>
     <value>ארגומנטים מותאמים אישית</value>
   </data>
   <data name="FFMPEGCustomArgumentsTooltip" xml:space="preserve">
-    <value>ארגומנטי FFPMEG מותאמים אישית עבור שורת הפקודה</value>
+    <value>ארגומנטי FFMPEG מותאמים אישית עבור שורת הפקודה</value>
   </data>
   <data name="Error" xml:space="preserve">
     <value>שגיאה</value>
   </data>
   <data name="ErrorCantLoadSettings" xml:space="preserve">
     <value>לא ניתן לטעון את הגדרות המשתמש האם ברצונך לחזור להגדרות ברירת המחדל?</value>
+  </data>
+  <data name="CreateANewFolder" xml:space="preserve">
+    <value>תיקייה חדשה</value>
+  </data>
+  <data name="DefaultFolderName" xml:space="preserve">
+    <value>תיקייה חדשה</value>
+  </data>
+  <data name="PresetFolder" xml:space="preserve">
+    <value>תיקייה</value>
+  </data>
+  <data name="PresetFolderName" xml:space="preserve">
+    <value>שם התיקייה</value>
+  </data>
+  <data name="NoPresetSelected" xml:space="preserve">
+    <value>לא נבחרה הגדרה מוגדרת מראש</value>
+  </data>
+  <data name="CopyFilesInClipboardAfterConversion" xml:space="preserve">
+    <value>העתק קבצים ללוח לאחר ההמרה</value>
+  </data>
+  <data name="HardwareAccelerationMode" xml:space="preserve">
+    <value>מצב האצת חומרה</value>
+  </data>
+  <data name="HardwareAccelerationModeAMFName" xml:space="preserve">
+    <value>Advanced Media Framework (AMD)</value>
+  </data>
+  <data name="HardwareAccelerationModeCUDAName" xml:space="preserve">
+    <value>CUDA (Nvidia)</value>
+  </data>
+  <data name="HardwareAccelerationModeD3D11Name" xml:space="preserve">
+    <value>Direct3D 11</value>
+  </data>
+  <data name="HardwareAccelerationModeDXVA2Name" xml:space="preserve">
+    <value>Direct3D 9/DXVA2</value>
+  </data>
+  <data name="HardwareAccelerationModeOffName" xml:space="preserve">
+    <value>כבוי</value>
+  </data>
+  <data name="HardwareAccelerationModeOpenCLName" xml:space="preserve">
+    <value>OpenCL</value>
+  </data>
+  <data name="HardwareAccelerationModeVulkanName" xml:space="preserve">
+    <value>Vulkan</value>
   </data>
 </root>
